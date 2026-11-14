@@ -4,7 +4,7 @@ DOS33 = ../../utils/dos33fs-utils/dos33
 TOKENIZE = ../../utils/asoft_basic-utils/tokenize_asoft
 EMPTY_DISK = ../../empty_disk
 
-all:	appleiibot.dsk \
+all:	appleiibot.dsk appleiibot2.dsk \
 	convert_to convert_back convert_qkumba make_boxes convert_vmw convert_tgreene make_hgr_boxes make_points
 
 appleiibot.dsk:	E2.BAS FLAME.BAS FLAME2.BAS HELLO \
@@ -159,6 +159,16 @@ appleiibot.dsk:	E2.BAS FLAME.BAS FLAME2.BAS HELLO \
 	$(DOS33) -y appleiibot.dsk SAVE A XTREE.BAS
 	$(DOS33) -y appleiibot.dsk SAVE A CHEAT.BAS
 	$(DOS33) -y appleiibot.dsk SAVE A TWISTER.BAS
+	$(DOS33) -y appleiibot.dsk SAVE A MINSKY_CIRCLE.BAS
+
+
+
+appleiibot2.dsk:	HELLO \
+	MINSKY_CIRCLE.BAS MINSKY_SPRING.BAS
+	cp $(EMPTY_DISK)/empty_lots_of_dirents.dsk  appleiibot2.dsk
+	$(DOS33) -y appleiibot2.dsk SAVE A HELLO
+	$(DOS33) -y appleiibot2.dsk SAVE A MINSKY_CIRCLE.BAS
+	$(DOS33) -y appleiibot2.dsk SAVE A MINSKY_SPRING.BAS
 
 
 ####
@@ -887,6 +897,14 @@ XTREE.BAS:	xtree.bas
 
 MAGIC_CUBE.BAS:	magic_cube.bas
 	$(TOKENIZE) < magic_cube.bas > MAGIC_CUBE.BAS
+
+####
+
+MINSKY_CIRCLE.BAS:	minsky_circle.bas
+	$(TOKENIZE) < minsky_circle.bas > MINSKY_CIRCLE.BAS
+
+MINSKY_SPRING.BAS:	minsky_spring.bas
+	$(TOKENIZE) < minsky_spring.bas > MINSKY_SPRING.BAS
 
 
 
