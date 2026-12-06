@@ -14,6 +14,7 @@
 ;	$45962 285,062	don't increment pointer inside loop, use Y (2 converted)
 ;	$45F02		backtrack, make negate code common
 ;	$3E575 255,349  don't increment pointers, use Y (3 converted)
+;	$3E09A 254,106	convert rest.  Why isn't this more?  I guess uncommon
 
 bps_patch:
 
@@ -229,18 +230,16 @@ source_read_loop:
 
 	sta	(OUTL),Y
 
-	; inc_output (inlined)
-	inc	OUTL
-	bne	io_noflo2
+	; increment output pointers
+
+	iny
+
+	; wrap if > 255
+
+	bne	no_ywrap0
+	inc	TARGETH
 	inc	OUTH
-io_noflo2:
-
-	; inc_temp (inlined)
-	inc	TEMPL
-	bne	t_noflo2
-	inc	TEMPH
-t_noflo2:
-
+no_ywrap0:
 
 	; decrement length and see if hit 0:00
 	dex				; LENGTHL
@@ -248,7 +247,18 @@ t_noflo2:
 	dec	LENGTHH
 	bpl	source_read_loop
 
-	bmi	done_action		; bra
+	; done, add in Y remainder
+	; NOTE: don't have to add in TEMP as it isn't persistent
+
+	tya
+	clc
+	adc	OUTL
+	sta	OUTL
+	lda	#0
+	adc	OUTH
+	sta	OUTH
+
+	jmp	done_action		; bra
 
 	;======================
 	;======================
@@ -325,21 +335,14 @@ source_copy_loop:
 	; output[output_pointer++]=input[input_pointer++];
 	lda	(INL),Y
 
-	; inc_input (inlined)
-;	inc	INL
-;	bne	ii_noflo
-;	inc	INH
-;ii_noflo:
-
 	sta	(OUTL),Y
 
-	; inc_output (inlined)
-;	inc	OUTL
-;	bne	io_noflo4
-;	inc	OUTH
-;io_noflo4:
+	; increment output pointers
 
 	iny
+
+	; wrap if > 255
+
 	bne	no_ywrap2
 
 	inc	INH
