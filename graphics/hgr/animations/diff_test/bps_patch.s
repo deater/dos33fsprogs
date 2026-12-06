@@ -113,7 +113,7 @@ target_copy_update_offset:
 	lda	NUMBERL
 	adc	TARGETL
 	sta	TARGETL
-	lda	#0
+	lda	NUMBERH
 	adc	TARGETH
 	sta	TARGETH
 
@@ -129,13 +129,13 @@ target_copy_loop:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-	lda	LENGTHL
-	cmp	#$ff
+;	lda	LENGTHL
+;	cmp	#$ff
 	bne	target_copy_loop
 	dec	LENGTHH
-	lda	LENGTHH
-	cmp	#$ff
-	bne	target_copy_loop
+;	lda	LENGTHH
+;	cmp	#$ff
+	bpl	target_copy_loop
 
 
 	jmp	done_action
@@ -164,13 +164,13 @@ source_read_loop:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-	lda	LENGTHL
-	cmp	#$ff
+;	lda	LENGTHL
+;	cmp	#$ff
 	bne	source_read_loop
 	dec	LENGTHH
-	lda	LENGTHH
-	cmp	#$ff
-	bne	source_read_loop
+;	lda	LENGTHH
+;	cmp	#$ff
+	bpl	source_read_loop
 
 	jmp	done_action
 
@@ -189,13 +189,13 @@ target_read_loop:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-	lda	LENGTHL
-	cmp	#$ff
+;	lda	LENGTHL
+;	cmp	#$ff
 	bne	target_read_loop
 	dec	LENGTHH
-	lda	LENGTHH
-	cmp	#$ff
-	bne	target_read_loop
+;	lda	LENGTHH
+;	cmp	#$ff
+	bpl	target_read_loop
 
 
 	jmp	done_action
@@ -231,7 +231,7 @@ source_copy_update_offset:
 	lda	NUMBERL
 	adc	INL
 	sta	INL
-	lda	#0
+	lda	NUMBERH
 	adc	INH
 	sta	INH
 
@@ -244,13 +244,13 @@ source_copy_loop:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-	lda	LENGTHL
-	cmp	#$ff
+;	lda	LENGTHL
+;	cmp	#$ff
 	bne	source_copy_loop
 	dec	LENGTHH
-	lda	LENGTHH
-	cmp	#$ff
-	bne	source_copy_loop
+;	lda	LENGTHH
+;	cmp	#$ff
+	bpl	source_copy_loop
 
 
 
