@@ -12,13 +12,15 @@ all:	diff_test.dsk
 
 diff_test.dsk:	QBOOT QLOAD \
 	qload.inc \
-	ANIMATION
+	ANIMATION ANIMATION_ZX02 ANIMATION_V1
 	cp $(EMPTY_DISK) diff_test.dsk
 	$(DOS33_RAW) diff_test.dsk 0 0 QBOOT		0 1
 	$(DOS33_RAW) diff_test.dsk 0 2 QBOOT		1 1
 	$(DOS33_RAW) diff_test.dsk 0 4 QBOOT		2 1
 	$(DOS33_RAW) diff_test.dsk 1 0 QLOAD		0 0
 	$(DOS33_RAW) diff_test.dsk 5 0 ANIMATION 0 0
+	$(DOS33_RAW) diff_test.dsk 28 0 ANIMATION_V1 0 0
+	$(DOS33_RAW) diff_test.dsk 30 0 ANIMATION_ZX02	0 0
 
 ####
 
@@ -30,6 +32,30 @@ animation.o:	animation.s \
 	../sound_bars.s ../change_palette.s ../patch_graphics_v1.s \
 	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp002.hgr.zx02
 	ca65 -o animation.o animation.s -l animation.lst
+
+
+####
+
+ANIMATION_ZX02:	animation_zx02.o
+	ld65 -o ANIMATION_ZX02 animation_zx02.o -C $(LINKER_SCRIPTS)/apple2_6000.inc
+
+animation_zx02.o:	animation_zx02.s \
+	zp.inc ../hardware.inc qload.inc common_defines.inc \
+	../sound_bars.s ../change_palette.s ../patch_graphics_v1.s \
+	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp003.hgr.zx02
+	ca65 -o animation_zx02.o animation_zx02.s -l animation_zx02.lst
+
+####
+
+ANIMATION_V1:	animation_v1.o
+	ld65 -o ANIMATION_V1 animation_v1.o -C $(LINKER_SCRIPTS)/apple2_6000.inc
+
+animation_v1.o:	animation_v1.s \
+	zp.inc ../hardware.inc qload.inc common_defines.inc \
+	../sound_bars.s ../change_palette.s ../patch_graphics_v1.s \
+	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp003.hgr.zx02
+	ca65 -o animation_v1.o animation_v1.s -l animation_v1.lst
+
 
 ####
 
@@ -117,7 +143,7 @@ qload.inc:	$(GENERATE_COMMON) QLOAD
 
 
 clean:
-	rm -f *~ *.o *.lst ANIMATION QBOOT QLOAD
+	rm -f *~ *.o *.lst ANIMATION ANIMATION_ZX02 ANIMATION_V1 QBOOT QLOAD
 	rm -f qload.inc qload2.inc
 
 

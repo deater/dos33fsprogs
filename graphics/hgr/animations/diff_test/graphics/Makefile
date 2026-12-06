@@ -14,9 +14,10 @@ FLIPS = ~/research/diff/Flips/flips -b -c
 all:	\
 	a2_gpp001.hgr.zx02 \
 	a2_gpp002.hgr.zx02 \
-	a2_gpp003.hgr.zx02
+	a2_gpp003.hgr.zx02 \
+	gpp01_gpp03_diff.inc
 
-#	gpp01_gpp03_diff.inc gpp03_gpp05_diff.inc \
+#gpp03_gpp05_diff.inc \
 #	gpp05_gpp07_diff.inc gpp07_gpp09_diff.inc \
 #	gpp09_gpp11_diff.inc gpp11_gpp13_diff.inc \
 #	gpp13_gpp15_diff.inc gpp15_gpp17_diff.inc \
