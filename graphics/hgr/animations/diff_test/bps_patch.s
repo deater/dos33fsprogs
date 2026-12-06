@@ -1,6 +1,8 @@
 ; details on .bps format here:
 ;	https://github.com/blakesmith/rombp/blob/master/docs/bps_spec.md
 
+; NOTE: this is currently hard-coded for $20/$40 hires page1/page2
+
 
 ; optimization
 ;	$88644 558,660	original  (gpp1->gpp3)
@@ -8,6 +10,7 @@
 ;	$86C79 552,057  more number_decode, avoid inc_patch()
 ;	$7DB0B 514,824  inline target inc
 ;	$56CC6 355,526  inline rest of increments
+;	$50B39 330,553	use X for lengthL
 
 bps_patch:
 
@@ -77,7 +80,9 @@ bps_patch_loop:
 
 	clc				; add one to length
 	adc	#1
-	sta	LENGTHL
+;	sta	LENGTHL
+	tax				; length in X
+
 	lda	#0			; should we branch/inc?
 	adc	LENGTHH
 	sta	LENGTHH
@@ -130,6 +135,7 @@ target_copy_update_offset:
 	sta	TARGETH
 
 	ldy	#0
+;	ldx	LENGTHL
 target_copy_loop:
 
 	; output[output_pointer++]=output[target_pointer++];
@@ -151,7 +157,7 @@ ti_noflo:
 io_noflo1:
 
 	; decrement length and see if hit 0:00
-	dec	LENGTHL
+	dex					;	LENGTHL
 	bne	target_copy_loop
 	dec	LENGTHH
 	bpl	target_copy_loop
@@ -185,7 +191,8 @@ source_read_loop:
 io_noflo2:
 
 	; decrement length and see if hit 0:00
-	dec	LENGTHL
+;	dec	LENGTHL
+	dex				; LENGTHL
 	bne	source_read_loop
 	dec	LENGTHH
 	bpl	source_read_loop
@@ -217,7 +224,8 @@ ip_noflo:
 io_noflo3:
 
 	; decrement length and see if hit 0:00
-	dec	LENGTHL
+;	dec	LENGTHL
+	dex					; LENGTHL
 	bne	target_read_loop
 	dec	LENGTHH
 	bpl	target_read_loop
@@ -231,8 +239,6 @@ source_copy:
 
 	; get OFFSET
 	jsr	number_decode
-
-	ldy	#0
 
 	; offset=((offset&1)?-1:1)*(offset>>1);
 	lsr	NUMBERH
@@ -259,6 +265,7 @@ source_copy_update_offset:
 	adc	INH
 	sta	INH
 
+	ldy	#0
 source_copy_loop:
 	; output[output_pointer++]=input[input_pointer++];
 	lda	(INL),Y
@@ -278,15 +285,11 @@ ii_noflo:
 io_noflo4:
 
 	; decrement length and see if hit 0:00
-	dec	LENGTHL
-;	lda	LENGTHL
-;	cmp	#$ff
+;	dec	LENGTHL
+	dex				; LENGTHL
 	bne	source_copy_loop
 	dec	LENGTHH
-;	lda	LENGTHH
-;	cmp	#$ff
 	bpl	source_copy_loop
-
 
 
 done_action:
@@ -306,12 +309,15 @@ keep_looping:
 
 bps_patch_done:
 
-
-
 	rts
 
 
+
+
+
+	;======================================================
 	; number_decode
+	;======================================================
 	;	assume not greater than 16 bits
 	;	which should be safe as we assume 8k buffers
 
