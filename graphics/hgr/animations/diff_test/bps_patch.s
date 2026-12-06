@@ -5,8 +5,7 @@
 ; optimization
 ;	$88644 558,660	original  (gpp1->gpp3)
 ;	$87BA8 555,944  clean up the number_decode() code
-
-MAXSIZE	= 8192
+;	$86C79 552,057  more number_decode, avoid inc_patch()
 
 bps_patch:
 
@@ -90,9 +89,9 @@ bps_patch_loop:
 	; target copy (3)
 target_copy:
 
-	ldy	#0
-
 	jsr	number_decode	; GET OFFSET
+
+	ldy	#0
 
 	; offset=((offset&1)?-1:1)*(offset>>1);
 	lsr	NUMBERH
@@ -206,11 +205,11 @@ target_read_loop:
 	; source copy (2)
 source_copy:
 
-	ldy	#0
 
 	; get OFFSET
 	jsr	number_decode
 
+	ldy	#0
 
 	; offset=((offset&1)?-1:1)*(offset>>1);
 	lsr	NUMBERH
@@ -303,7 +302,7 @@ number_decode_loop:
 
 	lda	(PATCHL),Y		; load byte
 	php				; save flags bit (N)
-	jsr	inc_patch		; 16-bit increment patch buffer
+	iny				; point to next byte
 
 	and	#$7f			; mask off high bit
 	sta	NUMBERL
@@ -314,14 +313,11 @@ number_decode_loop:
 
 	; value continues into second byte
 second_byte:
-;	lda	NUMBERL			; urgh, inefficient
-;	ora	#$80
-;	sta	NUMBERL
 
 	asl	NUMBERL			; for later
 
 	lda	(PATCHL),Y		; load byte
-	jsr	inc_patch		; 16-bit increment patch pointer
+	iny				; point to next byte
 
 	; ASSUME smaller than 14-bit so don't check if more bits happen
 	; panic if high bit not set?
@@ -331,8 +327,6 @@ second_byte:
 	sta	NUMBERH			; set up high byte
 
 	; rotate the bit to top of NUMBERL
-
-;	lda	#$0
 
 	ror	NUMBERL
 
@@ -347,7 +341,22 @@ second_byte:
 	sta	NUMBERH			; 3
 nl_noflo:
 
+
 ndl_done:
+	; increment patch pointer
+	; 16-bit add
+
+	tya				; y is 1 or 2
+
+	clc
+	adc	PATCHL
+	sta	PATCHL
+	lda	#0
+	adc	PATCHH
+	sta	PATCHH
+
+	ldy	#0
+
 	rts
 
 
