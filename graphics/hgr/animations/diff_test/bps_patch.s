@@ -6,6 +6,7 @@
 ;	$88644 558,660	original  (gpp1->gpp3)
 ;	$87BA8 555,944  clean up the number_decode() code
 ;	$86C79 552,057  more number_decode, avoid inc_patch()
+;	$7DB0B 514,824  inline target inc
 
 bps_patch:
 
@@ -52,15 +53,21 @@ bps_patch:
 
 	; ASSUMING IT'S 0, otherwise add this to patch pointer
 
+	;==================================
+	; main bps patch loop
+	;==================================
+
 bps_patch_loop:
 
 	jsr	number_decode		; get next number
 
+	;==============================
 	; get length (number>>2)+1
 
 	lda	NUMBERH
-	sta	LENGTHH
-	lda	NUMBERL
+	sta	LENGTHH			; store in lengthh
+
+	lda	NUMBERL			; load in low byte for faster rotate
 
 	lsr	LENGTHH			; shift 16-bits right by 2
 	ror
@@ -70,7 +77,7 @@ bps_patch_loop:
 	clc				; add one to length
 	adc	#1
 	sta	LENGTHL
-	lda	#0
+	lda	#0			; should we branch/inc?
 	adc	LENGTHH
 	sta	LENGTHH
 
@@ -82,16 +89,15 @@ bps_patch_loop:
 	cmp	#1
 	beq	target_read
 	cmp	#2
-	bne	target_copy
-;	beq	source_copy
-	jmp	source_copy
+;	bne	target_copy
+	beq	source_copy
+;	jmp	source_copy
+
 	;============================
 	; target copy (3)
 target_copy:
 
 	jsr	number_decode	; GET OFFSET
-
-	ldy	#0
 
 	; offset=((offset&1)?-1:1)*(offset>>1);
 	lsr	NUMBERH
@@ -100,6 +106,8 @@ target_copy:
 	; if carry set than make negative
 	bcc	target_copy_update_offset
 
+	; 16-bit negate
+
 	sec			; Ensure carry is set
 	lda	#0		; Load constant zero
 	sbc	NUMBERL		; subtract the least significant byte
@@ -107,39 +115,41 @@ target_copy:
 	lda	#0		; Load constant zero again
 	sbc	NUMBERH		; subtract the most significant byte
 	sta	NUMBERH		; and store the result
+
 target_copy_update_offset:
+
 	; target_pointer+=offset;
 
-	clc
-	lda	NUMBERL
+	clc			;
+	lda	NUMBERL		; 16 bit add
 	adc	TARGETL
 	sta	TARGETL
 	lda	NUMBERH
 	adc	TARGETH
 	sta	TARGETH
 
+	ldy	#0
 target_copy_loop:
 
 	; output[output_pointer++]=output[target_pointer++];
 
 	lda	(TARGETL),Y
-	jsr	inc_target
+
+	; inc_target (inlined)
+	inc	TARGETL
+	bne	ti_noflo
+	inc	TARGETH
+ti_noflo:
 
 	sta	(OUTL),Y
 	jsr	inc_output
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-;	lda	LENGTHL
-;	cmp	#$ff
 	bne	target_copy_loop
 	dec	LENGTHH
-;	lda	LENGTHH
-;	cmp	#$ff
 	bpl	target_copy_loop
-
-
-	jmp	done_action
+	bmi	done_action			; bra
 
 	;=======================
 	; source read (0)
@@ -165,15 +175,11 @@ source_read_loop:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-;	lda	LENGTHL
-;	cmp	#$ff
 	bne	source_read_loop
 	dec	LENGTHH
-;	lda	LENGTHH
-;	cmp	#$ff
 	bpl	source_read_loop
 
-	jmp	done_action
+	bmi	done_action		; bra
 
 	;======================
 	; target read (1)
@@ -190,16 +196,11 @@ target_read_loop:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
-;	lda	LENGTHL
-;	cmp	#$ff
 	bne	target_read_loop
 	dec	LENGTHH
-;	lda	LENGTHH
-;	cmp	#$ff
 	bpl	target_read_loop
 
-
-	jmp	done_action
+	bmi	done_action			; bra
 
 	;=============================
 	; source copy (2)
@@ -359,6 +360,8 @@ ndl_done:
 
 	rts
 
+	;=====================================
+	; inc_patch
 
 inc_patch:
 	inc	PATCHL
@@ -367,12 +370,18 @@ inc_patch:
 ip_noflo:
 	rts
 
+	;=====================================
+	; inc_output
+
 inc_output:
 	inc	OUTL
 	bne	io_noflo
 	inc	OUTH
 io_noflo:
 	rts
+
+	;=====================================
+	; inc_input
 
 inc_input:
 	inc	INL
@@ -381,9 +390,4 @@ inc_input:
 ii_noflo:
 	rts
 
-inc_target:
-	inc	TARGETL
-	bne	ti_noflo
-	inc	TARGETH
-ti_noflo:
-	rts
+
