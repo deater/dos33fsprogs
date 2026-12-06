@@ -1,11 +1,16 @@
 ; details on .bps format here:
 ;	https://github.com/blakesmith/rombp/blob/master/docs/bps_spec.md
 
+
+; optimization
+;	$88644 558,660	original  (gpp1->gpp3)
+;	$87BA8 555,944  clean up the number_decode() code
+
 MAXSIZE	= 8192
 
-
-
 bps_patch:
+
+	; setup OUT, IN, and TARGET pointers
 
 	lda	#$0
 	sta	OUTL
@@ -16,6 +21,8 @@ bps_patch:
 	lda	#$40
 	sta	OUTH
 	sta	TARGETH
+
+	; setup PATCH pointer
 
 	lda	#<patch_start
 	sta	PATCHL
@@ -36,19 +43,14 @@ bps_patch:
 
 	jsr	number_decode
 
-;	jsr	wait_until_keypress
-
 	; get target size (TODO: SKIP)
 
 	jsr	number_decode
-
-;	jsr	wait_until_keypress
 
 	; get metadata size (TODO: SKIP)
 
 	jsr	number_decode
 
-;	jsr	wait_until_keypress
 	; ASSUMING IT'S 0, otherwise add this to patch pointer
 
 bps_patch_loop:
@@ -61,12 +63,12 @@ bps_patch_loop:
 	sta	LENGTHH
 	lda	NUMBERL
 
-					; shift 16-bits right by 2
-	lsr	LENGTHH
+	lsr	LENGTHH			; shift 16-bits right by 2
 	ror
 	lsr	LENGTHH
 	ror
-	clc
+
+	clc				; add one to length
 	adc	#1
 	sta	LENGTHL
 	lda	#0
@@ -291,54 +293,59 @@ bps_patch_done:
 	;	number jk lmno pbcd efgh
 
 number_decode:
-	lda	#0
-	sta	NUMBERL
-	sta	NUMBERH
+	ldy	#0			;  used for addressign
+;	sty	NUMBERL			; NUMBERL always written?
+	sty	NUMBERH
 
 number_decode_loop:
 
-	; low byte
+	; handle low byte, if high bit not set than just value&0x7f
 
-	ldy	#0			;  get next byte
-	lda	(PATCHL),Y
-	sta	DATA
+	lda	(PATCHL),Y		; load byte
+	php				; save flags bit (N)
 	jsr	inc_patch		; 16-bit increment patch buffer
 
 	and	#$7f			; mask off high bit
-
 	sta	NUMBERL
 
-	; if high bit set than done
-	lda	DATA
+	; if high bit was set than done
+	plp
 	bmi	ndl_done
 
-	; is anoter byte, add 1 to high byte?
+	; value continues into second byte
+second_byte:
+;	lda	NUMBERL			; urgh, inefficient
+;	ora	#$80
+;	sta	NUMBERL
 
-	lda	NUMBERL
-	ora	#$80
-	sta	NUMBERL
+	asl	NUMBERL			; for later
 
-	lda	(PATCHL),Y
-	sta	DATA
+	lda	(PATCHL),Y		; load byte
 	jsr	inc_patch		; 16-bit increment patch pointer
 
-	; assume this is the high bit
+	; ASSUME smaller than 14-bit so don't check if more bits happen
 	; panic if high bit not set?
 
 	and	#$7f
-	lsr
-	sta	NUMBERH
+	lsr				; shift right (into C)
+	sta	NUMBERH			; set up high byte
 
-	; want to add carry bit with top bit of NUMBERL?
+	; rotate the bit to top of NUMBERL
 
-	lda	#$0
-	ror
+;	lda	#$0
+
+	ror	NUMBERL
+
+	; add one in (this is part of encoding )
+
 	clc
+	lda	#$80
 	adc	NUMBERL
 	sta	NUMBERL
-	lda	#0
-	adc	NUMBERH
-	sta	NUMBERH
+	lda	#0			; 2
+	adc	NUMBERH			; 2
+	sta	NUMBERH			; 3
+nl_noflo:
 
 ndl_done:
 	rts
