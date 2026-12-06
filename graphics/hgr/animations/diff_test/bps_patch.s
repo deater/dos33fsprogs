@@ -7,6 +7,7 @@
 ;	$87BA8 555,944  clean up the number_decode() code
 ;	$86C79 552,057  more number_decode, avoid inc_patch()
 ;	$7DB0B 514,824  inline target inc
+;	$56CC6 355,526  inline rest of increments
 
 bps_patch:
 
@@ -142,7 +143,12 @@ target_copy_loop:
 ti_noflo:
 
 	sta	(OUTL),Y
-	jsr	inc_output
+
+	; inc_output (inlined)
+	inc	OUTL
+	bne	io_noflo1
+	inc	OUTH
+io_noflo1:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
@@ -171,7 +177,12 @@ source_read_loop:
 
 ;			output[output_pointer]=input[output_pointer];
 
-	jsr	inc_output		; increment output pointer
+
+	; inc_output (inlined)
+	inc	OUTL
+	bne	io_noflo2
+	inc	OUTH
+io_noflo2:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
@@ -189,10 +200,21 @@ target_read:
 target_read_loop:
 
 	lda	(PATCHL),Y	; load patch_data[patch_ptr++]
-	jsr	inc_patch
+
+	; inc_patch (inlined)
+	inc	PATCHL
+	bne	ip_noflo
+	inc	PATCHH
+ip_noflo:
 
 	sta	(OUTL),Y
-	jsr	inc_output
+
+	; inc_output (inlined)
+
+	inc	OUTL
+	bne	io_noflo3
+	inc	OUTH
+io_noflo3:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
@@ -240,9 +262,20 @@ source_copy_update_offset:
 source_copy_loop:
 	; output[output_pointer++]=input[input_pointer++];
 	lda	(INL),Y
-	jsr	inc_input
+
+	; inc_input (inlined)
+	inc	INL
+	bne	ii_noflo
+	inc	INH
+ii_noflo:
+
 	sta	(OUTL),Y
-	jsr	inc_output
+
+	; inc_output (inlined)
+	inc	OUTL
+	bne	io_noflo4
+	inc	OUTH
+io_noflo4:
 
 	; decrement length and see if hit 0:00
 	dec	LENGTHL
@@ -360,34 +393,10 @@ ndl_done:
 
 	rts
 
-	;=====================================
-	; inc_patch
 
-inc_patch:
-	inc	PATCHL
-	bne	ip_noflo
-	inc	PATCHH
-ip_noflo:
-	rts
 
-	;=====================================
-	; inc_output
 
-inc_output:
-	inc	OUTL
-	bne	io_noflo
-	inc	OUTH
-io_noflo:
-	rts
 
-	;=====================================
-	; inc_input
 
-inc_input:
-	inc	INL
-	bne	ii_noflo
-	inc	INH
-ii_noflo:
-	rts
 
 
