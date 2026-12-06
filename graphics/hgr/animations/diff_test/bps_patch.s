@@ -127,12 +127,17 @@ copy_common_done:
 
 	lda	COMMAND
 	and	#$1
-	beq	source_copy	; 2
+	bne	target_copy
+	jmp	source_copy
+
+;	beq	source_copy	; 2
 	; else fall through target_copy
 
-
-	;============================
+	;=============================
+	;=============================
 	; target copy (3)
+	;=============================
+	;=============================
 target_copy:
 
 	; target_pointer+=offset;
@@ -191,26 +196,30 @@ no_ywrap3:
 
 	jmp	done_action
 
-	;=======================
+	;=============================
+	;=============================
 	; source read (0)
+	;=============================
+	;=============================
+
 source_read:
 
 source_read_loop:
+
+	; output[output_pointer]=input[output_pointer];
 
 	lda	OUTH
 	eor	#$60	; hack
 	sta	OUTH
 	lda	(OUTL),Y
 	pha
+
 	lda	OUTH
 	eor	#$60	; hack
 	sta	OUTH
 	pla
 
 	sta	(OUTL),Y
-
-;			output[output_pointer]=input[output_pointer];
-
 
 	; inc_output (inlined)
 	inc	OUTL
@@ -219,7 +228,6 @@ source_read_loop:
 io_noflo2:
 
 	; decrement length and see if hit 0:00
-;	dec	LENGTHL
 	dex				; LENGTHL
 	bne	source_read_loop
 	dec	LENGTHH
@@ -228,7 +236,10 @@ io_noflo2:
 	bmi	done_action		; bra
 
 	;======================
+	;======================
 	; target read (1)
+	;======================
+	;======================
 target_read:
 
 	ldy	#0
@@ -237,51 +248,66 @@ target_read_loop:
 	lda	(PATCHL),Y	; load patch_data[patch_ptr++]
 
 	; inc_patch (inlined)
-	inc	PATCHL
-	bne	ip_noflo
-	inc	PATCHH
-ip_noflo:
+;	inc	PATCHL
+;	bne	ip_noflo
+;	inc	PATCHH
+;ip_noflo:
 
 	sta	(OUTL),Y
 
+	; increment output pointers
+
+	iny
+
+	; wrap if > 255
+
+	bne	no_ywrap1
+	inc	PATCHH
+	inc	OUTH
+no_ywrap1:
+
 	; inc_output (inlined)
 
-	inc	OUTL
-	bne	io_noflo3
-	inc	OUTH
-io_noflo3:
+;	inc	OUTL
+;	bne	io_noflo3
+;	inc	OUTH
+;io_noflo3:
 
 	; decrement length and see if hit 0:00
-;	dec	LENGTHL
 	dex					; LENGTHL
 	bne	target_read_loop
 	dec	LENGTHH
 	bpl	target_read_loop
 
-	bmi	done_action			; bra
+
+	; done, add in Y remainder to both pointers
+
+	tya
+	clc
+	adc	OUTL
+	sta	OUTL
+	lda	#0
+	adc	OUTH
+	sta	OUTH
+
+	tya
+	clc
+	adc	PATCHL
+	sta	PATCHL
+	lda	#0
+	adc	PATCHH
+	sta	PATCHH
+
+	jmp	done_action			; bra
 
 	;=============================
+	;=============================
 	; source copy (2)
+	;=============================
+	;=============================
 source_copy:
-.if 0 
-	; get OFFSET
-	jsr	number_decode
 
-	; offset=((offset&1)?-1:1)*(offset>>1);
-	lsr	NUMBERH
-	ror	NUMBERL
 
-	; if carry set than make negative
-	bcc	source_copy_update_offset
-
-	sec			; Ensure carry is set
-	lda	#0		; Load constant zero
-	sbc	NUMBERL		; subtract the least significant byte
-	sta	NUMBERL		; and store the result
-	lda	#0		; Load constant zero again
-	sbc	NUMBERH		; subtract the most significant byte
-	sta	NUMBERH		; and store the result
-.endif
 source_copy_update_offset:
 	; input_pointer+=offset;
 
