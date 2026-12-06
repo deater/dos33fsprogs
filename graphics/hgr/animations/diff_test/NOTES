@@ -1,0 +1,68 @@
+
+size:
+	base		1->3 patch
+zx02:	1011		997	
+
+
+
+
+time:
+	base		1->3 patch
+zx02:	$50477		$50015
+	328823	~3fps	327701	~3fps
+
+
+
+
+
+
+
+
+
+
+
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+1->3
+v1
+	; Total differences: 965, 1659 bytes, max_run 0
+
+xdelta3
+	; none  1379
+	; none -9 1309
+	; fgk	1275
+	; "djw" 1187
+	; lzma  1409
+
+;  probably use "none" and "
+;	-B     bytes source window size
+;	-W     bytes input window size
+; doesn't matter as all files 8k
+
+	; ips   1797
+	; bps	1276
+
+/home/vince/research/diff/Flips/flips -b -c a2_gpp001.hgr a2_gpp003.hgr out.bps
+
+
+
+
+
+
+
+
+/* v1 format:
+        repeat: (dest_offsetl:h is amount to skip before next patch)
+                (run_length maxes out at 254 bytes)
+                run_length,dest_offsetl,dest_offseth, (repeated) diff bytes
+        $ff at end
+*/
+
+v2:
+	run length
+	00 = immediate run-length dest-add byte byte byte byte
+	01 = run from current page  run-length dest-add addrl addrh
+	11 = run from other page
+
+		three bits at top
+		max is 8k, so 13 bits?  1f ff
