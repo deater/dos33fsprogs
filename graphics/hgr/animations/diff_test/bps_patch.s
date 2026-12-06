@@ -11,8 +11,9 @@
 ;	$7DB0B 514,824  inline target inc
 ;	$56CC6 355,526  inline rest of increments
 ;	$50B39 330,553	use X for lengthL
-;	$45962 285,062	don't increment pointer inside loop, use Y (1 converted)
+;	$45962 285,062	don't increment pointer inside loop, use Y (2 converted)
 ;	$45F02		backtrack, make negate code common
+;	$3E575 255,349  don't increment pointers, use Y (3 converted)
 
 bps_patch:
 
@@ -151,26 +152,43 @@ target_copy_loop:
 
 	lda	(TARGETL),Y
 
-	; inc_target (inlined)
-	inc	TARGETL
-	bne	ti_noflo
-	inc	TARGETH
-ti_noflo:
-
 	sta	(OUTL),Y
 
-	; inc_output (inlined)
-	inc	OUTL
-	bne	io_noflo1
+	; increment output pointers
+
+	iny
+
+	; wrap if > 255
+
+	bne	no_ywrap3
+	inc	TARGETH
 	inc	OUTH
-io_noflo1:
+no_ywrap3:
 
 	; decrement length and see if hit 0:00
 	dex					;	LENGTHL
 	bne	target_copy_loop
 	dec	LENGTHH
 	bpl	target_copy_loop
-	;bmi	done_action			; bra
+
+	; done, add in Y remainder to both pointers
+
+	tya
+	clc
+	adc	OUTL
+	sta	OUTL
+	lda	#0
+	adc	OUTH
+	sta	OUTH
+
+	tya
+	clc
+	adc	TARGETL
+	sta	TARGETL
+	lda	#0
+	adc	TARGETH
+	sta	TARGETH
+
 	jmp	done_action
 
 	;=======================
