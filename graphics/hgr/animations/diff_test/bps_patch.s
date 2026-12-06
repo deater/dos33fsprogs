@@ -97,7 +97,10 @@ bps_patch_loop:
 
 	beq	source_read	; if 0
 	cmp	#1
-	beq	target_read	; if 1
+;	beq	target_read	; if 1
+
+	bne	copy_common
+	jmp	target_read
 
 	; note: TARGET_COPY (3) and SOURCE_COPY (2) share initial code
 	; else fall through to copy_common
@@ -204,20 +207,25 @@ no_ywrap3:
 
 source_read:
 
+	; FIXME: should subtract off the (OUT-IN here)
+	; since we know it's hires  PAGE1/PAGE can use the $60 trick
+
+	lda	OUTH
+	eor	#$60	; hack
+	sta	TEMPH
+
+	lda	OUTL
+	sta	TEMPL
+
+	ldy	#0
 source_read_loop:
 
 	; output[output_pointer]=input[output_pointer];
 
-	lda	OUTH
-	eor	#$60	; hack
-	sta	OUTH
-	lda	(OUTL),Y
-	pha
+	; this is a bit tricky because we've been modifying the input/output
+	;	pointers
 
-	lda	OUTH
-	eor	#$60	; hack
-	sta	OUTH
-	pla
+	lda	(TEMPL),Y
 
 	sta	(OUTL),Y
 
@@ -226,6 +234,13 @@ source_read_loop:
 	bne	io_noflo2
 	inc	OUTH
 io_noflo2:
+
+	; inc_temp (inlined)
+	inc	TEMPL
+	bne	t_noflo2
+	inc	TEMPH
+t_noflo2:
+
 
 	; decrement length and see if hit 0:00
 	dex				; LENGTHL
@@ -247,12 +262,6 @@ target_read_loop:
 
 	lda	(PATCHL),Y	; load patch_data[patch_ptr++]
 
-	; inc_patch (inlined)
-;	inc	PATCHL
-;	bne	ip_noflo
-;	inc	PATCHH
-;ip_noflo:
-
 	sta	(OUTL),Y
 
 	; increment output pointers
@@ -266,19 +275,11 @@ target_read_loop:
 	inc	OUTH
 no_ywrap1:
 
-	; inc_output (inlined)
-
-;	inc	OUTL
-;	bne	io_noflo3
-;	inc	OUTH
-;io_noflo3:
-
 	; decrement length and see if hit 0:00
 	dex					; LENGTHL
 	bne	target_read_loop
 	dec	LENGTHH
 	bpl	target_read_loop
-
 
 	; done, add in Y remainder to both pointers
 
