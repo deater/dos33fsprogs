@@ -28,8 +28,10 @@ guinea:
         bit	HIRES
         bit	FULLGR
 
-        bit	PAGE1		; display page1
+
 loop:
+        bit	PAGE1		; display page1
+
 	;===========================
 	; decompress frame1 to page1
 
@@ -47,6 +49,8 @@ loop:
 
 	jsr	wait_until_keypress
 
+	bit	PAGE2
+
 	lda	#0
 	sta	DRAW_PAGE
 	sta	WHICH
@@ -60,7 +64,7 @@ animation_loop:
 	lda	patches_page1_l,X
 	tax
 
-	jsr	patch_graphics
+	jsr	bps_patch
 
 	jsr	wait_until_keypress
 
@@ -76,7 +80,7 @@ wait_some:
 	jmp	wait_50ms
 
 
-.include "../patch_graphics_v1.s"
+.include "bps_patch.s"
 
 
 graphics_frame1:
@@ -86,9 +90,11 @@ graphics_frame1:
 ;	.incbin "graphics/a2_gpp002.hgr.zx02"
 
 
-
+patch_start:
 frame01_frame03_diff:
-	.include "graphics/gpp01_gpp03_diff.inc"
+	.incbin "graphics/gpp01_gpp03.bps"
+patch_end:
+PATCH_END = patch_end-12
 
 patches_page1_l:
 	.byte	<frame01_frame03_diff

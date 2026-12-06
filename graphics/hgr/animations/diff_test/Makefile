@@ -27,7 +27,7 @@ diff_test.dsk:	QBOOT QLOAD \
 ANIMATION:	animation.o
 	ld65 -o ANIMATION animation.o -C $(LINKER_SCRIPTS)/apple2_6000.inc
 
-animation.o:	animation.s \
+animation.o:	animation.s bps_patch.s \
 	zp.inc ../hardware.inc qload.inc common_defines.inc \
 	../sound_bars.s ../change_palette.s ../patch_graphics_v1.s \
 	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp002.hgr.zx02

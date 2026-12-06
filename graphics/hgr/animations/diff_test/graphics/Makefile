@@ -15,7 +15,8 @@ all:	\
 	a2_gpp001.hgr.zx02 \
 	a2_gpp002.hgr.zx02 \
 	a2_gpp003.hgr.zx02 \
-	gpp01_gpp03_diff.inc
+	gpp01_gpp03_diff.inc \
+	gpp01_gpp03.bps
 
 #gpp03_gpp05_diff.inc \
 #	gpp05_gpp07_diff.inc gpp07_gpp09_diff.inc \
