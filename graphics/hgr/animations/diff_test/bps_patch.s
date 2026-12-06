@@ -11,6 +11,8 @@
 ;	$7DB0B 514,824  inline target inc
 ;	$56CC6 355,526  inline rest of increments
 ;	$50B39 330,553	use X for lengthL
+;	$45962 285,062	don't increment pointer inside loop, use Y (1 converted)
+;	$45F02		backtrack, make negate code common
 
 bps_patch:
 
@@ -80,7 +82,6 @@ bps_patch_loop:
 
 	clc				; add one to length
 	adc	#1
-;	sta	LENGTHL
 	tax				; length in X
 
 	lda	#0			; should we branch/inc?
@@ -91,17 +92,16 @@ bps_patch_loop:
 
 	lda	NUMBERL
 	and	#3
+	sta	COMMAND
+
 	beq	source_read	; if 0
 	cmp	#1
-	beq	target_read
-	cmp	#2
-;	bne	target_copy
-	beq	source_copy
-;	jmp	source_copy
+	beq	target_read	; if 1
 
-	;============================
-	; target copy (3)
-target_copy:
+	; note: TARGET_COPY (3) and SOURCE_COPY (2) share initial code
+	; else fall through to copy_common
+
+copy_common:
 
 	jsr	number_decode	; GET OFFSET
 
@@ -110,7 +110,7 @@ target_copy:
 	ror	NUMBERL
 
 	; if carry set than make negative
-	bcc	target_copy_update_offset
+	bcc	copy_common_done
 
 	; 16-bit negate
 
@@ -122,7 +122,17 @@ target_copy:
 	sbc	NUMBERH		; subtract the most significant byte
 	sta	NUMBERH		; and store the result
 
-target_copy_update_offset:
+copy_common_done:
+
+	lda	COMMAND
+	and	#$1
+	beq	source_copy	; 2
+	; else fall through target_copy
+
+
+	;============================
+	; target copy (3)
+target_copy:
 
 	; target_pointer+=offset;
 
@@ -135,7 +145,6 @@ target_copy_update_offset:
 	sta	TARGETH
 
 	ldy	#0
-;	ldx	LENGTHL
 target_copy_loop:
 
 	; output[output_pointer++]=output[target_pointer++];
@@ -161,7 +170,8 @@ io_noflo1:
 	bne	target_copy_loop
 	dec	LENGTHH
 	bpl	target_copy_loop
-	bmi	done_action			; bra
+	;bmi	done_action			; bra
+	jmp	done_action
 
 	;=======================
 	; source read (0)
@@ -235,8 +245,7 @@ io_noflo3:
 	;=============================
 	; source copy (2)
 source_copy:
-
-
+.if 0 
 	; get OFFSET
 	jsr	number_decode
 
@@ -254,6 +263,7 @@ source_copy:
 	lda	#0		; Load constant zero again
 	sbc	NUMBERH		; subtract the most significant byte
 	sta	NUMBERH		; and store the result
+.endif
 source_copy_update_offset:
 	; input_pointer+=offset;
 
@@ -271,25 +281,50 @@ source_copy_loop:
 	lda	(INL),Y
 
 	; inc_input (inlined)
-	inc	INL
-	bne	ii_noflo
-	inc	INH
-ii_noflo:
+;	inc	INL
+;	bne	ii_noflo
+;	inc	INH
+;ii_noflo:
 
 	sta	(OUTL),Y
 
 	; inc_output (inlined)
-	inc	OUTL
-	bne	io_noflo4
+;	inc	OUTL
+;	bne	io_noflo4
+;	inc	OUTH
+;io_noflo4:
+
+	iny
+	bne	no_ywrap2
+
+	inc	INH
 	inc	OUTH
-io_noflo4:
+no_ywrap2:
 
 	; decrement length and see if hit 0:00
-;	dec	LENGTHL
 	dex				; LENGTHL
 	bne	source_copy_loop
 	dec	LENGTHH
 	bpl	source_copy_loop
+
+	tya
+	clc
+	adc	OUTL
+	sta	OUTL
+	lda	#0
+	adc	OUTH
+	sta	OUTH
+
+	tya
+	clc
+	adc	INL
+	sta	INL
+	lda	#0
+	adc	INH
+	sta	INH
+
+
+
 
 
 done_action:
@@ -398,11 +433,3 @@ ndl_done:
 	ldy	#0
 
 	rts
-
-
-
-
-
-
-
-
