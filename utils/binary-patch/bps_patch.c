@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
 
 	output=calloc(sizeof(char),maxsize);
 	if (output==NULL) {
-		fprintf(stderr,"Error allocating input\n");
+		fprintf(stderr,"Error allocating output\n");
 		exit(-1);
 	}
 
