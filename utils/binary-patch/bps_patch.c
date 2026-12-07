@@ -234,7 +234,7 @@ int main(int argc, char **argv) {
 	printf("Patch checksum: %x\n",patch_checksum);
 
 	/* write output */
-	output_fd=open(argv[optind+2],O_WRONLY|O_CREAT,0666);
+	output_fd=open(argv[optind+2],O_WRONLY|O_CREAT|O_TRUNC,0666);
 	if (output_fd<0) {
 		fprintf(stderr,"Error writing file %s: %s\n",
 			argv[optind+2],strerror(errno));

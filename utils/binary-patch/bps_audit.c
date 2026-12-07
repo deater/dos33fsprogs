@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
 	input_fd=open(argv[optind+1],O_RDONLY);
 	if (input_fd<0) {
 		fprintf(stderr,"Error reading %s: %s\n",
-			argv[optind],strerror(errno));
+			argv[optind+1],strerror(errno));
 		exit(-1);
 	}
 	read(input_fd,output,maxsize);
@@ -133,7 +133,7 @@ int main(int argc, char **argv) {
 	/* read in patch */
 	patch_fd=open(argv[optind+2],O_RDONLY);
 	if (patch_fd<0) {
-		fprintf(stderr,"Error opening %s\n",argv[1]);
+		fprintf(stderr,"Error opening %s\n",argv[optind+2]);
 		return -1;
 	}
 
@@ -264,10 +264,10 @@ int main(int argc, char **argv) {
 	printf("Patch checksum: %x\n",patch_checksum);
 
 	/* write output */
-	output_fd=open(argv[optind+3],O_WRONLY|O_CREAT,0666);
+	output_fd=open(argv[optind+3],O_WRONLY|O_CREAT|O_TRUNC,0666);
 	if (output_fd<0) {
 		fprintf(stderr,"Error writing file %s: %s\n",
-			argv[optind+2],strerror(errno));
+			argv[optind+3],strerror(errno));
 		exit(-1);
 	}
 	write(output_fd,output,maxsize);

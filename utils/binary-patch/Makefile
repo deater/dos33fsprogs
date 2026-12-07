@@ -1,6 +1,6 @@
 include ../../Makefile.inc
 
-all:	bps_patch bps_audit
+all:	bps_patch bps_audit bps_inplace bps_copy
 
 ###
 
@@ -18,8 +18,34 @@ bps_audit:	bps_audit.o
 bps_audit.o:	bps_audit.c
 	$(CC) $(CFLAGS) -c bps_audit.c
 
+
+###
+
+bps_inplace:	bps_inplace.o crc32.o
+	$(CC) -o bps_inplace bps_inplace.o crc32.o $(LFLAGS)
+
+bps_inplace.o:	bps_inplace.c
+	$(CC) $(CFLAGS) -c bps_inplace.c
+
+
+###
+
+
+bps_copy:	bps_copy.o crc32.o
+	$(CC) -o bps_copy bps_copy.o crc32.o $(LFLAGS)
+
+bps_copy.o:	bps_copy.c
+	$(CC) $(CFLAGS) -c bps_copy.c
+
+
+###
+
+
+crc32.o:	crc32.c
+	$(CC) $(CFLAGS) -c crc32.c
+
 ####
 
 clean:
-	rm -f *~ *.o bps_audit bps_patch
+	rm -f *~ *.o bps_audit bps_patch bps_inplace bps_copy
 
