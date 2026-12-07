@@ -9,6 +9,7 @@ PNG2GR = ../../../../../utils/gr-utils/png2gr
 HGR_SPRITE = ../../../../../utils/hgr-utils/hgr_make_sprite
 LINKER_SCRIPTS = ../../../../../linker_scripts/
 PNG_TO_HGR_DIFF = ../../../../../utils/hgr-utils/png2hgr_diff -w1 
+
 FLIPS = ~/research/diff/Flips/flips -b -c 
 
 all:	\
@@ -37,29 +38,7 @@ all:	\
 	gpp10_gpp12.bps gpp12_gpp14.bps \
 	gpp14_gpp16.bps gpp16_gpp18.bps \
 	gpp18_gpp20.bps gpp20_gpp22.bps \
-	gpp22_gpp24.bps gpp24_gpp02.bps \
-	bps_patch bps_audit
-
-CC = gcc
-CFLAGS = -Wall -O2
-LFLAGS =
-
-###
-
-bps_patch:	bps_patch.o
-	$(CC) -o bps_patch bps_patch.o $(LFLAGS)
-
-bps_patch.o:	bps_patch.c
-	$(CC) $(CFLAGS) -c bps_patch.c
-
-###
-
-bps_audit:	bps_audit.o
-	$(CC) -o bps_audit bps_audit.o $(LFLAGS)
-
-bps_audit.o:	bps_audit.c
-	$(CC) $(CFLAGS) -c bps_audit.c
-
+	gpp22_gpp24.bps gpp24_gpp02.bps
 
 ####
 
@@ -316,5 +295,5 @@ a2_gpp024.hgr:  a2_gpp024.png
 ####
 
 clean:
-	rm -f *~ *.zx02 *.lst *.o *.hgr *_diff.inc
+	rm -f *~ *.zx02 *.lst *.o *.hgr *_diff.inc *.bps
 
