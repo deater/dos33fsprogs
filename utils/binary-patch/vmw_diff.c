@@ -1,5 +1,16 @@
 /* try my own patching */
 
+
+// 1659 = orig
+// 1427 = using some ideas from dps to compact integers
+
+// TODO:
+//	put in data struct so can be manipulated
+//	combine patches with gaps if gap<3 bytes
+//	search for pattern elsewhere in memory
+//	update where searching from so can find it if we wrote it
+//	sort by size and do all same-sized patches at once
+
 #define VERSION "0.1"
 
 #include <stdio.h>
@@ -57,7 +68,7 @@ static int number_encode(uint64_t data, unsigned char *buffer, int *ptr) {
 
 static int hgr_diff_v1(unsigned char *image1,unsigned char *image2) {
 
-	int i,j;
+	int i,j,k;
 	int last_diff=0,diff_bytes=0;
 	int diff_start=0,in_diff=0,diff_diff=0,run_length=0;
 	int max_run=0,differences=0;
@@ -92,6 +103,19 @@ static int hgr_diff_v1(unsigned char *image1,unsigned char *image2) {
 
 			offset=diff_diff;
 			diff_bytes+=number_encode(offset,patch_data,&patch_ptr);
+
+//============================
+// search for it elsewhere
+if (run_length>3) {
+	for(k=0;k<maxsize-run_length;k++) {
+		if (!memcmp(image1+k,image2+diff_start,run_length)) {
+			printf("Found at 0x%x!!!\n",k);
+			break;
+		}
+	}
+}
+
+//============================
 
 			printf("length=%d outaddr=0x%X diff=%d ",run_length,diff_start,diff_diff);
 
@@ -301,40 +325,6 @@ int main(int argc, char **argv) {
 	close(desired_fd);
 
 	hgr_diff_v1(input,desired);
-
-#if 0
-	input_pointer=0;
-while(1) {
-	first_difference=-1;
-	differences=0;
-	while(1) {
-		if (input[input_pointer]!=desired[input_pointer]) {
-			//printf("Difference at %x!\n",input_pointer);
-
-			if (first_difference==-1) first_difference=input_pointer;
-			last_difference=input_pointer;
-			differences++;
-		}
-		input_pointer++;
-		if (input_pointer==maxsize) break;
-	}
-
-	int result;
-
-	result=find_biggest_patch(input,first_difference,
-			(last_difference-first_difference),maxsize);
-
-	printf("%d differences, first=0x%x, last=0x%x\n",
-		differences,first_difference,last_difference);
-
-	input_pointer=first_difference+result;
-
-	printf("New search start=0%x\n",input_pointer);
-
-	if (input_pointer>=last_difference) break;
-}
-
-#endif
 
 	/* write output */
 	output_fd=open(argv[optind+2],O_WRONLY|O_CREAT|O_TRUNC,0666);
