@@ -69,25 +69,8 @@ CURSOR_Y	= $BF
 ; $C0-$CF available
 ;==============================================
 
-; woz
-
-BALL_STATE	=	$C0	; C0..C7
-BALL_OFFSET	=	$C8	; C8..CF
-
-; four-color/plasma
-XPOS		= $C8
-YPOS		= $C9
-AUXOUTL		= $CA
-AUXOUTH		= $CB
-MAIN1		= $CC
-AUX1		= $CD
-MAIN0		= $CE
-AUX0		= $CF
-
-; repack
-
-CURRENT_COL	= $CC	; dhgr_repack
-CURRENT_ROW	= $CD	; dhgr_repack
+WHICH		= $CE
+TEMP_VOL	= $CF ; (?)
 
 ;==============================================
 ; $D0-$DB can re-use in each file
@@ -97,20 +80,15 @@ CURRENT_ROW	= $CD	; dhgr_repack
 ; Plasma
 NUMBERL		= $D0
 NUMBERH		= $D1
-DATA		= $D2
+COMMAND		= $D2
 LENGTHL		= $D3
 LENGTHH		= $D4
 TARGETL		= $D5
 TARGETH		= $D6
-
-; 
-TEMP_VOL	= $D7
-WHICH		= $D8
+TEMPL		= $D7
+TEMPH		= $D8
+ 
 FRAME_RATE	= $D9
-
-;==============================================
-; $DC-$DF we use for in/out pointers
-;==============================================
 
 PATCHL		=	$DA
 PATCHH		=	$DB
