@@ -1,6 +1,5 @@
 /* Implements VMW diff patching */
 
-
 #define VERSION "0.1"
 
 #include <stdio.h>
@@ -12,17 +11,21 @@
 #include <sys/stat.h>
 #include <errno.h>
 
+#define PATCH_METHOD_INLINE	0
+#define PATCH_METHOD_ELSEWHERE	1
+
 static int maxsize=0;
 static unsigned char *patch_data;
 static unsigned char *input;
 static unsigned char *output;
 
-static int patch_ptr;
+static int patch_ptr=0;
 
 static int number_decode(unsigned char *buffer, int *ptr) {
 	int data = 0, shift = 1, x;
 
 	while(1) {
+		printf("buffer[%x]=%x\n",*ptr,buffer[*ptr]);
 		x = buffer[*ptr]; (*ptr)++;
 		data += (x & 0x7f) * shift;
 		if (x & 0x80) break;
@@ -49,7 +52,7 @@ int main(int argc, char **argv) {
 
 	int patch_fd,input_fd,output_fd;
 	int patch_size;
-	int action,command,length,offset;
+	int action,command,length,offset,copy_src;
 	int output_pointer=0;
 	int c;
 	struct stat stat_data;
@@ -129,6 +132,7 @@ int main(int argc, char **argv) {
 
 
 	/* read in patch */
+	printf("Reading in patch from %s\n",argv[optind+1]);
 	patch_fd=open(argv[optind+1],O_RDONLY);
 	if (patch_fd<0) {
 		fprintf(stderr,"Error opening %s: %s\n",
@@ -144,12 +148,16 @@ int main(int argc, char **argv) {
 	close(patch_fd);
 
 	while(patch_ptr<patch_size) {
+		printf("0x%x: ",patch_ptr);
 		action=number_decode(patch_data,&patch_ptr);
 		command=action&3;
 		length=(action>>2)+1;
 
+		printf("action: %x command=%d length=%d\n",
+			action,command,length);
+
 		switch(command) {
-			case 0:	/* Inline */
+			case PATCH_METHOD_INLINE:	/* Inline (0) */
 				printf("Inline length=%d\n",length);
 				offset=number_decode(patch_data,&patch_ptr);
 				printf("New addr=%x+%x=%x\n",
@@ -164,7 +172,25 @@ int main(int argc, char **argv) {
 					length--;
 				}
 				break;
-			case 1:
+			case PATCH_METHOD_ELSEWHERE:	/* elsewhere (1) */
+				printf("Copy length=%d\n",length);
+				offset=number_decode(patch_data,&patch_ptr);
+				printf("New addr=%x+%x=%x\n",
+					output_pointer,offset,output_pointer+offset);
+				output_pointer+=offset;
+				copy_src=number_decode(patch_data,&patch_ptr);
+				printf("Copy src=0x%x\n",copy_src);
+
+				while(length) {
+					printf("\toutput[0x%x]=mem[0x%x] (%x)\n",
+						output_pointer,
+						copy_src,input[copy_src]);
+					output[output_pointer]=input[copy_src];
+					output_pointer++;
+					copy_src++;
+					length--;
+				}
+				break;
 			case 2:
 			case 3:
 				printf("Unknown command!\n");

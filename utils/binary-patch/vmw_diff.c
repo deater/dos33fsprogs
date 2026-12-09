@@ -4,6 +4,8 @@
 // 1659 = orig
 // 1427 = using some ideas from dps to compact integers
 // 1391 = merge nearby patches together
+// 1482-28 = sorting seems to pessimize because offsets much larger
+// 1387 = find elsewhere
 
 // TODO:
 //	search for pattern elsewhere in memory
@@ -26,15 +28,18 @@
 static int maxsize=0;
 static unsigned char *input;
 static unsigned char *desired;
+static unsigned char *current;
 static unsigned char *patch_data;
 
 static int patch_ptr;
 
 #define PATCH_METHOD_INLINE	0
+#define PATCH_METHOD_ELSEWHERE	1
 
 struct patch_data_line {
 	int type;
 	int start_address;
+	int copy_src;
 	int length;
 };
 
@@ -119,11 +124,70 @@ static int gather_patches(unsigned char *image1,unsigned char *image2) {
 	return 0;
 }
 
+#if 0
+static int patch_compare(const void *p1, const void *p2) {
+
+	return (((struct patch_data_line *)(p1))->length)-
+		(((struct patch_data_line *)(p2))->length);
+
+}
+
+/*============================ */
+/* sort by length              */
+static void optimize_sort_by_length(unsigned char *image1,unsigned char *image2) {
+
+	printf("OPTIMIZE: sort the patches by size\n");
+
+	qsort(patch_vault,num_patches,sizeof(struct patch_data_line),patch_compare);
+
+}
+#endif
+
+
+/* image1=current */
+/* image2=desired (patch value) */
+static int find_elsewhere(unsigned char *image1,unsigned char *image2,
+			int maxsize,int patch_start,int patchlen) {
+
+	int k;
+
+	/* don't match if too small */
+	if (patchlen<4) return -1;
+
+	for(k=0;k<maxsize-patchlen;k++) {
+		/* don't match if ourselves */
+		if ((k>=patch_start) && (k<patch_start+patchlen)) continue;
+
+		if (!memcmp(image1+k,image2+patch_start,patchlen)) {
+			int l;
+			printf("Match: src (%x)=",k);
+			for(l=0;l<patchlen;l++) printf("%02X ",*(image1+k+l));
+			printf("Match: dest (%x)=",patch_start);
+			for(l=0;l<patchlen;l++) printf("%02X ",*(image2+patch_start+l));
+			printf("\n");
+
+			return k;
+		}
+	}
+	return -1;
+}
+
 /*============================ */
 /* search for it elsewhere     */
-static void optimize_find_elsewhere(unsigned char *image1,unsigned char *image2) {
 
-	int i,length,k,start;
+/* image1 = original memory state */
+/* image2 = desired memory state */
+/* image3 = current memory state */
+
+/* we can search image3, before and after our current patch */
+/* advanced LZ77 etc somehow can copy out the values at being written */
+/*	not sure how you get that to work */
+
+static void optimize_find_elsewhere(unsigned char *image1,
+					unsigned char *image2,
+					unsigned char *image3) {
+
+	int i,k,length,start,result;
 
 	printf("OPTIMIZE: look for existing values to copy\n");
 
@@ -132,13 +196,32 @@ static void optimize_find_elsewhere(unsigned char *image1,unsigned char *image2)
 		length=patch_vault[i].length;
 		start=patch_vault[i].start_address;
 
-		if (length>3) {
-			for(k=0;k<maxsize-length;k++) {
-				if (!memcmp(image1+k,image2+start,length)) {
-					printf("Found at 0x%x!!!\n",k);
-					break;
-				}
+//		for(k=length;k>3;k--) {
+		k=length; {
+			result=find_elsewhere(image3,image2,maxsize,start,k);
+			if (result>0) {
+				printf("\tFound match for 0x%x len %d at 0x%x!!!\n",
+						start,length,result);
+
+				patch_vault[i].type=PATCH_METHOD_ELSEWHERE;
+				patch_vault[i].copy_src=result;
+
+				/* insert room to hold split if needed */
+
+				/* move everything up 1 */
+			//	memmove(&patch_vault[i+1],	/* dest */
+			//		&patch_vault[i],	/* src */
+			//		sizeof(struct patch_data_line)*
+			//			(num_patches-i));
+
+			//	num_patches++;
+
+				break;
 			}
+		}
+		/* apply patch to current regardless */
+		for(k=0;k<length;k++) {
+			image3[start+k]=image2[start+k];
 		}
 	}
 }
@@ -206,15 +289,22 @@ static int dump_patches(unsigned char *image1,unsigned char *image2) {
 	int max_run=0,differences=0,prev_addr=0,prev_len=0;
 	int command,offset;
 
-	for(i=0;i<num_patches;i++) {
+	printf("Dumping patches to memory\n");
 
-		/* for now assume all are inline */
-		run_length=patch_vault[i].length;
-		start_addr=patch_vault[i].start_address;
-		diff_diff=(start_addr-prev_addr)-prev_len;
+for(i=0;i<num_patches;i++) {
 
-		differences+=run_length;
-		command=((run_length-1)<<2)|0x0;
+	/* common */
+	run_length=patch_vault[i].length;
+	start_addr=patch_vault[i].start_address;
+	diff_diff=(start_addr-prev_addr)-prev_len;
+
+	differences+=run_length;
+
+	switch(patch_vault[i].type) {
+
+	case PATCH_METHOD_INLINE:
+
+		command=((run_length-1)<<2)|PATCH_METHOD_INLINE;
 
 		diff_bytes+=number_encode(command,patch_data,&patch_ptr);
 
@@ -234,7 +324,40 @@ static int dump_patches(unsigned char *image1,unsigned char *image2) {
 		prev_addr=start_addr;
 		prev_len=run_length;
 
+		break;
+
+	case PATCH_METHOD_ELSEWHERE:
+
+		command=((run_length-1)<<2)|PATCH_METHOD_ELSEWHERE;
+
+		diff_bytes+=number_encode(command,patch_data,&patch_ptr);
+
+		offset=diff_diff;
+		diff_bytes+=number_encode(offset,patch_data,&patch_ptr);
+
+		printf("length=%d outaddr=0x%X diff=%d srcaddr=0x%X",
+			run_length,start_addr,diff_diff,
+			patch_vault[i].copy_src);
+
+			for(j=0;j<run_length;j++) {
+				printf(" $%02x",input[patch_vault[i].copy_src+j]);
+			}
+
+		diff_bytes+=number_encode(patch_vault[i].copy_src,
+			patch_data,&patch_ptr);
+
+		printf("\n");
+		prev_addr=start_addr;
+		prev_len=run_length;
+
+		break;
+
+	default:
+		printf("Unknown patch type!\n");
+		break;
+
 	}
+}
 
 	print_stats(differences,diff_bytes,max_run);
 
@@ -348,6 +471,12 @@ int main(int argc, char **argv) {
 		exit(-1);
 	}
 
+	current=calloc(sizeof(char),maxsize);
+	if (current==NULL) {
+		fprintf(stderr,"Error allocating current\n");
+		exit(-1);
+	}
+
 	desired=calloc(sizeof(char),maxsize);
 	if (desired==NULL) {
 		fprintf(stderr,"Error allocating desired\n");
@@ -370,6 +499,17 @@ int main(int argc, char **argv) {
 	read(input_fd,input,maxsize);
 	close(input_fd);
 
+	/* read current */
+	input_fd=open(argv[optind],O_RDONLY);
+	if (input_fd<0) {
+		fprintf(stderr,"Error reading %s: %s\n",
+			argv[optind],strerror(errno));
+		exit(-1);
+	}
+	read(input_fd,current,maxsize);
+	close(input_fd);
+
+
 	/* read desired */
 	desired_fd=open(argv[optind+1],O_RDONLY);
 	if (desired_fd<0) {
@@ -391,7 +531,8 @@ int main(int argc, char **argv) {
 	/************************/
 
 	optimize_merge_nearby(input,desired);
-	optimize_find_elsewhere(input,desired);
+	optimize_find_elsewhere(input,desired,current);
+//	optimize_sort_by_length(input,desired);
 
 	/************************/
 	/* dump vault to binary */
