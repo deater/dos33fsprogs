@@ -125,6 +125,8 @@ static void optimize_find_elsewhere(unsigned char *image1,unsigned char *image2)
 
 	int i,length,k,start;
 
+	printf("OPTIMIZE: look for existing values to copy\n");
+
 	for(i=0;i<num_patches;i++) {
 
 		length=patch_vault[i].length;
@@ -389,7 +391,7 @@ int main(int argc, char **argv) {
 	/************************/
 
 	optimize_merge_nearby(input,desired);
-
+	optimize_find_elsewhere(input,desired);
 
 	/************************/
 	/* dump vault to binary */
