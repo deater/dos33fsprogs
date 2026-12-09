@@ -3,10 +3,9 @@
 
 // 1659 = orig
 // 1427 = using some ideas from dps to compact integers
+// 1391 = merge nearby patches together
 
 // TODO:
-//	put in data struct so can be manipulated
-//	combine patches with gaps if gap<3 bytes
 //	search for pattern elsewhere in memory
 //	update where searching from so can find it if we wrote it
 //	sort by size and do all same-sized patches at once
@@ -120,7 +119,6 @@ static int gather_patches(unsigned char *image1,unsigned char *image2) {
 	return 0;
 }
 
-
 /*============================ */
 /* search for it elsewhere     */
 static void optimize_find_elsewhere(unsigned char *image1,unsigned char *image2) {
@@ -142,6 +140,58 @@ static void optimize_find_elsewhere(unsigned char *image1,unsigned char *image2)
 		}
 	}
 }
+
+/*============================ */
+/* combine nearby patches      */
+/*  if two less than 4 apart, save bytes by combining them */
+/*      AA AA AA -- -- BB BB BB */
+/*  length (usually 1) offset (usually 1) byte, which is why cutoff is 3 */
+
+static void optimize_merge_nearby(unsigned char *image1,unsigned char *image2) {
+
+	int i,length,start,length2,start2;
+	int merges=0;
+
+merge_try_again:
+	merges=0;
+
+	printf("OPTIMIZE: merging close together patches\n");
+
+	i=0;
+	while(i<num_patches-1) {
+
+		length=patch_vault[i].length;
+		start=patch_vault[i].start_address;
+
+		length2=patch_vault[i+1].length;
+		start2=patch_vault[i+1].start_address;
+
+
+		if (start2-(start+length)<4) {
+			merges++;
+			printf("\tMerging %i: %x and %x\n",
+				i,start,start2);
+
+			patch_vault[i].length=length+
+				(start2-(start+length))+
+				length2;
+
+			/* move everything up 1 */
+			memmove(&patch_vault[i+1],
+				&patch_vault[i+2],
+				sizeof(struct patch_data_line)*
+					(num_patches-(i+2)));
+
+			num_patches--;
+		} else {
+			i++;
+		}
+	}
+	printf("\t%d successful merges\n",merges);
+
+	if (merges>0) goto merge_try_again;
+}
+
 
 
 //============================
@@ -334,9 +384,23 @@ int main(int argc, char **argv) {
 
 	gather_patches(input,desired);
 
+	/************************/
+	/* optimize             */
+	/************************/
+
+	optimize_merge_nearby(input,desired);
+
+
+	/************************/
+	/* dump vault to binary */
+	/************************/
+
 	dump_patches(input,desired);
 
-	/* write output */
+	/************************/
+	/* write output to disk */
+	/************************/
+
 	output_fd=open(argv[optind+2],O_WRONLY|O_CREAT|O_TRUNC,0666);
 	if (output_fd<0) {
 		fprintf(stderr,"Error writing file %s: %s\n",
