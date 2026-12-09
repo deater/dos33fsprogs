@@ -22,7 +22,7 @@
 #include <sys/stat.h>
 #include <errno.h>
 
-static int debug=0;
+//static int debug=0;
 
 static int maxsize=0;
 static unsigned char *input;
@@ -30,6 +30,19 @@ static unsigned char *desired;
 static unsigned char *patch_data;
 
 static int patch_ptr;
+
+#define PATCH_METHOD_INLINE	0
+
+struct patch_data_line {
+	int type;
+	int start_address;
+	int length;
+};
+
+static int num_patches=0;
+static struct patch_data_line patch_vault[8192];
+
+
 
 
 void print_stats(int differences, int diff_bytes, int max_run) {
@@ -66,13 +79,11 @@ static int number_encode(uint64_t data, unsigned char *buffer, int *ptr) {
 }
 
 
-static int hgr_diff_v1(unsigned char *image1,unsigned char *image2) {
 
-	int i,j,k;
-	int last_diff=0,diff_bytes=0;
-	int diff_start=0,in_diff=0,diff_diff=0,run_length=0;
-	int max_run=0,differences=0;
-	int command,offset;
+static int gather_patches(unsigned char *image1,unsigned char *image2) {
+
+	int i;
+	int diff_start=0,in_diff=0,run_length=0;
 
 	for(i=0;i<maxsize;i++) {
 		/* see if don't match */
@@ -82,113 +93,104 @@ static int hgr_diff_v1(unsigned char *image1,unsigned char *image2) {
 			if (in_diff==0) {
 				diff_start=i;
 				in_diff=1;
-				diff_diff=i-last_diff;	// gap since last diff
-				last_diff=i;		// store this to calc above
+//				diff_diff=i-last_diff;	// gap since last diff
+//				last_diff=i;		// store this to calc above
 			}
 			else {
 
 			}
-			differences++;
 		}
 
 		/* ended a diff */
 		else if (in_diff) {
-			if (debug) printf("Diff ended: %x %x %x\n",diff_diff,diff_start,i);
-
 			run_length=i-diff_start;
 
-			command=((run_length-1)<<2)|0x0;
+			patch_vault[num_patches].type=PATCH_METHOD_INLINE;
+			patch_vault[num_patches].length=run_length;
+			patch_vault[num_patches].start_address=diff_start;
 
-			diff_bytes+=number_encode(command,patch_data,&patch_ptr);
+//			last_diff=i;
+			in_diff=0;
+			num_patches++;
+		}
+	}
 
-			offset=diff_diff;
-			diff_bytes+=number_encode(offset,patch_data,&patch_ptr);
+	printf("Generated %d patches\n",num_patches);
 
-//============================
-// search for it elsewhere
-if (run_length>3) {
-	for(k=0;k<maxsize-run_length;k++) {
-		if (!memcmp(image1+k,image2+diff_start,run_length)) {
-			printf("Found at 0x%x!!!\n",k);
-			break;
+	return 0;
+}
+
+
+/*============================ */
+/* search for it elsewhere     */
+static void optimize_find_elsewhere(unsigned char *image1,unsigned char *image2) {
+
+	int i,length,k,start;
+
+	for(i=0;i<num_patches;i++) {
+
+		length=patch_vault[i].length;
+		start=patch_vault[i].start_address;
+
+		if (length>3) {
+			for(k=0;k<maxsize-length;k++) {
+				if (!memcmp(image1+k,image2+start,length)) {
+					printf("Found at 0x%x!!!\n",k);
+					break;
+				}
+			}
 		}
 	}
 }
 
+
 //============================
 
-			printf("length=%d outaddr=0x%X diff=%d ",run_length,diff_start,diff_diff);
+static int dump_patches(unsigned char *image1,unsigned char *image2) {
 
-			for(j=0;j<run_length;j++) {
-				printf(",$%02X",image2[i-run_length+j]);
-				patch_data[patch_ptr]=image2[i-run_length+j];
-				patch_ptr++;
-				diff_bytes++;
-			}
+	int i,j;
+	int diff_bytes=0;
+	int start_addr=0,diff_diff=0,run_length=0;
+	int max_run=0,differences=0,prev_addr=0,prev_len=0;
+	int command,offset;
 
-			printf("\n");
-			last_diff=i;
-			in_diff=0;
+	for(i=0;i<num_patches;i++) {
+
+		/* for now assume all are inline */
+		run_length=patch_vault[i].length;
+		start_addr=patch_vault[i].start_address;
+		diff_diff=(start_addr-prev_addr)-prev_len;
+
+		differences+=run_length;
+		command=((run_length-1)<<2)|0x0;
+
+		diff_bytes+=number_encode(command,patch_data,&patch_ptr);
+
+		offset=diff_diff;
+		diff_bytes+=number_encode(offset,patch_data,&patch_ptr);
+
+		printf("length=%d outaddr=0x%X diff=%d ",run_length,start_addr,diff_diff);
+
+		for(j=0;j<run_length;j++) {
+			printf(" $%02X",image2[start_addr+j]);
+			patch_data[patch_ptr]=image2[start_addr+j];
+			patch_ptr++;
+			diff_bytes++;
 		}
-	}
 
-	diff_bytes++;
+		printf("\n");
+		prev_addr=start_addr;
+		prev_len=run_length;
+
+	}
 
 	print_stats(differences,diff_bytes,max_run);
 
 	return diff_bytes;
 }
 
-
-/*
-   v2 format:
-	repeat:
-
-		dest_offset
-		0000 0000 = done
-
-		max run length 32
-
-			run_length
-
-			run_length top two bits
-
-		00 = immediate
-			run_length dest_offset_add byte byte byte
-
-		10 = run from current
-			run_length dest_offset_add addrl addrh
-
-		11 = run from other page
-
-		merge runs together
-
-
-*/
-
-
-
-
 #if 0
-
-static int number_decode(unsigned char *buffer, int *ptr) {
-	int data = 0, shift = 1, x;
-
-	while(1) {
-		x = buffer[*ptr]; (*ptr)++;
-		data += (x & 0x7f) * shift;
-		if (x & 0x80) break;
-		shift <<= 7;
-		data += shift;
-	}
-	return data;
-}
-
-
-
-#endif
-
-int find_biggest_patch(unsigned char *input,
+static int find_biggest_patch(unsigned char *input,
 			int start,int length,int maxsize) {
 
 	int i;
@@ -230,6 +232,8 @@ int find_biggest_patch(unsigned char *input,
 	printf("\tNo match\n");
 	return 1;
 }
+
+#endif
 
 static void print_help(char *name,int version) {
 
@@ -324,7 +328,13 @@ int main(int argc, char **argv) {
 	read(desired_fd,desired,maxsize);
 	close(desired_fd);
 
-	hgr_diff_v1(input,desired);
+	/***********************************/
+	/* gather diffs into patch_vaule   */
+	/***********************************/
+
+	gather_patches(input,desired);
+
+	dump_patches(input,desired);
 
 	/* write output */
 	output_fd=open(argv[optind+2],O_WRONLY|O_CREAT|O_TRUNC,0666);
