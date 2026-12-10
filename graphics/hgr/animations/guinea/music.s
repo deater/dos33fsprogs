@@ -30,3 +30,14 @@ PT3_ENABLE_APPLE_IIC = 1
 .align $100
 PT3_LOC:
 .incbin "music/alex_rostov_intro2.pt3"
+
+gpp2120_gpp2122:
+.incbin "./graphics/gpp2120_gpp2122.patch"
+gpp2122_gpp2322:
+.incbin "./graphics/gpp2122_gpp2322.patch"
+gpp2322_gpp2324:
+.incbin "./graphics/gpp2322_gpp2324.patch"
+gpp2324_gpp0124:
+.incbin "./graphics/gpp2324_gpp0124.patch"
+gpp0124_gpp0102:
+.incbin "./graphics/gpp0124_gpp0102.patch"

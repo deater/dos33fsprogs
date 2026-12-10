@@ -11,7 +11,6 @@ all:	guinea.dsk
 
 guinea.dsk:	QBOOT QLOAD \
 	MUSIC \
-	music.inc qload.inc \
 	ANIMATION BACKGROUND
 	cp $(EMPTY_DISK) guinea.dsk
 	$(DOS33_RAW) guinea.dsk 0 0 QBOOT		0 1
@@ -74,7 +73,7 @@ qload.o:	zp.inc ../hardware.inc common_defines.inc music.inc qload.s \
 	../irq_wait.s \
 	../hgr_page_flip.s \
 	../hgr_clear_screen.s \
-	start.s do_animation.s
+	start.s do_animation.s patches.inc
 	ca65 -o qload.o qload.s -l qload.lst
 
 ####
@@ -154,6 +153,34 @@ music.inc:	$(GENERATE_COMMON) MUSIC
 #	$(GENERATE_COMMON) -a 0xd000 -s slow_copy_aux music.lst >> music.inc
 #	$(GENERATE_COMMON) -a 0xd000 -s slow_copy_A0_main music.lst >> music.inc
 #	$(GENERATE_COMMON) -a 0xd000 -s slow_copy_A0_aux music.lst >> music.inc
+
+
+
+patches.inc:	$(GENERATE_COMMON) ANIMATION MUSIC
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0102_gpp0302 animation.lst > patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0302_gpp0304 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0304_gpp0504 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0504_gpp0506 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0506_gpp0706 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0706_gpp0708 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0708_gpp0908 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0908_gpp0910 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp0910_gpp1110 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1110_gpp1112 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1112_gpp1312 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1312_gpp1314 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1314_gpp1514 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1514_gpp1516 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1516_gpp1716 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1716_gpp1718 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1718_gpp1918 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1918_gpp1920 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0x6000 -s gpp1920_gpp2120 animation.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0xD000 -s gpp2120_gpp2122 music.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0xD000 -s gpp2122_gpp2322 music.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0xD000 -s gpp2322_gpp2324 music.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0xD000 -s gpp2324_gpp0124 music.lst >> patches.inc
+	$(GENERATE_COMMON) -a 0xD000 -s gpp0124_gpp0102 music.lst >> patches.inc
 
 
 ####

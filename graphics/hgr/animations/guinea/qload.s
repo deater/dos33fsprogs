@@ -75,7 +75,7 @@ sector_array:
 	.byte 0,0,0,0		; ???, MUSIC, ANIMATION, BACKGROUND
 
 length_array:
-	.byte 48,40,95,10		; ???, MUSIC, ANIMATION, BACKGROUND
+	.byte 48,48,95,10		; ???, MUSIC, ANIMATION, BACKGROUND
 
 
 PT3_ENABLE_APPLE_IIC = 1

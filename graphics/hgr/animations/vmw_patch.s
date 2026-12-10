@@ -19,10 +19,10 @@ vmw_patch:
 
 	; setup PATCH pointer
 
-	lda	#<patch_start
-	sta	PATCHL
-	lda	#>patch_start
-	sta	PATCHH
+;	lda	#<patch_start
+;	sta	PATCHL
+;	lda	#>patch_start
+;	sta	PATCHH
 
 	;==================================
 	; main vmw patch loop
