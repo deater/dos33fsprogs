@@ -1,15 +1,15 @@
-.include "zp.inc"
-.include "../hardware.inc"
-.include "qload.inc"
-.include "music.inc"
-.include "common_defines.inc"
+;.include "zp.inc"
+;.include "../hardware.inc"
+;.include "qload.inc"
+;.include "music.inc"
+;.include "common_defines.inc"
 
 	;=======================================
 	; guinea pig animation by Jeff Mumm
 	;=======================================
 
-guinea:
-
+do_guinea:
+.if 0
 	bit	KEYRESET	; just to be safe
 
 	;=================================
@@ -309,3 +309,4 @@ patches_page2_h:
 	.byte	>frame22_frame24_diff
 	.byte	>frame24_frame02_diff
 
+.endif

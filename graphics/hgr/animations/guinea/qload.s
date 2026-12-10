@@ -24,7 +24,7 @@ qload_start:
 
 ;	jsr	load_file
 
-	jmp	mix_tape_start
+	jmp	guinea_start
 
 ;	jmp	$2000			; jump to ZW
 
@@ -57,25 +57,25 @@ load_file_no_diskcheck:
 
 
 which_disk_array:
-	.byte 1,1,1		; ???, MUSIC, ANIMATION
+	.byte 1,1,1,1		; ???, MUSIC, ANIMATION, BACKGROUND
 
 load_address_array:
-	.byte $D0,$D0,$60	; ???, MUSIC, ANIMATION
+	.byte $D0,$D0,$60,$60	; ???, MUSIC, ANIMATION, BACKGROUND
 
 start_address:
-	.byte $D0,$D0,$60	; ???, MUSIC, ANIMATION
+	.byte $D0,$D0,$60,$60	; ???, MUSIC, ANIMATION, BACKGROUND
 
 ;aux_dest:
-;	.byte $D0,$D0,$40	; ???, MUSIC, ANIMATION
+;	.byte $D0,$D0,$40,$40	; ???, MUSIC, ANIMATION, BACKGROUND
 
 track_array:
-	.byte 2,2,5		; ???, MUSIC, ANIMATION
+	.byte 2,2,12,10		; ???, MUSIC, ANIMATION, BACKGROUND
 
 sector_array:
-	.byte 0,0,0		; ???, MUSIC, ANIMATION
+	.byte 0,0,0,0		; ???, MUSIC, ANIMATION, BACKGROUND
 
 length_array:
-	.byte 48,40,88		; ???, MUSIC, ANIMATION
+	.byte 48,40,95,10		; ???, MUSIC, ANIMATION, BACKGROUND
 
 
 PT3_ENABLE_APPLE_IIC = 1

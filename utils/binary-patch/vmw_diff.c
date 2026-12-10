@@ -36,6 +36,7 @@ static int patch_ptr;
 
 #define PATCH_METHOD_INLINE	0
 #define PATCH_METHOD_ELSEWHERE	1
+#define PATCH_DONE		3
 
 struct patch_data_line {
 	int type;
@@ -397,7 +398,7 @@ static int dump_patches(unsigned char *image1,unsigned char *image2) {
 	int diff_bytes=0;
 	int start_addr=0,diff_diff=0,run_length=0;
 	int max_run=0,differences=0,prev_addr=0,prev_len=0;
-	int command,offset;
+	int command,offset=0;
 
 	printf("Dumping patches to memory\n");
 
@@ -468,6 +469,9 @@ for(i=0;i<num_patches;i++) {
 
 	}
 }
+	printf("Placing DONE marker\n");
+	command=PATCH_DONE;
+	diff_bytes+=number_encode(command,patch_data,&patch_ptr);
 
 	print_stats(differences,diff_bytes,max_run);
 

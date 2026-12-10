@@ -12,14 +12,15 @@ all:	guinea.dsk
 guinea.dsk:	QBOOT QLOAD \
 	MUSIC \
 	music.inc qload.inc \
-	ANIMATION
+	ANIMATION BACKGROUND
 	cp $(EMPTY_DISK) guinea.dsk
 	$(DOS33_RAW) guinea.dsk 0 0 QBOOT		0 1
 	$(DOS33_RAW) guinea.dsk 0 2 QBOOT		1 1
 	$(DOS33_RAW) guinea.dsk 0 4 QBOOT		2 1
 	$(DOS33_RAW) guinea.dsk 1 0 QLOAD		0 0
 	$(DOS33_RAW) guinea.dsk 2 0 MUSIC		0 0
-	$(DOS33_RAW) guinea.dsk 5 0 ANIMATION 0 0
+	$(DOS33_RAW) guinea.dsk 10 0 BACKGROUND 0 0
+	$(DOS33_RAW) guinea.dsk 12 0 ANIMATION 0 0
 
 ####
 
@@ -28,10 +29,20 @@ ANIMATION:	animation.o
 
 animation.o:	animation.s \
 	zp.inc ../hardware.inc qload.inc common_defines.inc \
-	../sound_bars.s ../change_palette.s ../patch_graphics_v1.s \
-	graphics/gpp01_gpp03_diff.inc \
-	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp002.hgr.zx02
+	../sound_bars.s ../change_palette.s ../vmw_patch.s \
+	graphics/gpp0102_gpp0302.patch
 	ca65 -o animation.o animation.s -l animation.lst
+
+####
+
+BACKGROUND:	background.o
+	ld65 -o BACKGROUND background.o -C $(LINKER_SCRIPTS)/apple2_6000.inc
+
+background.o:	background.s \
+	zp.inc ../hardware.inc qload.inc common_defines.inc \
+	graphics/gpp001_gpp002.hgr.zx02
+	ca65 -o background.o background.s -l background.lst
+
 
 ####
 
@@ -63,7 +74,7 @@ qload.o:	zp.inc ../hardware.inc common_defines.inc music.inc qload.s \
 	../irq_wait.s \
 	../hgr_page_flip.s \
 	../hgr_clear_screen.s \
-	start.s
+	start.s do_animation.s
 	ca65 -o qload.o qload.s -l qload.lst
 
 ####
@@ -160,7 +171,6 @@ music.o:	music.s zp.inc \
 	../pt3lib/pt3_lib_irq_handler.s
 	ca65 -o music.o music.s -l music.lst
 
-
 ###
 
 ../generate_common:
@@ -170,7 +180,7 @@ music.o:	music.s zp.inc \
 
 
 clean:
-	rm -f *~ *.o *.lst HELLO ANIMATION QBOOT QLOAD MUSIC generate_common
+	rm -f *~ *.o *.lst HELLO ANIMATION QBOOT QLOAD MUSIC BACKGROUND
 	rm -f qload.inc qload2.inc music.inc music2.inc
 
 

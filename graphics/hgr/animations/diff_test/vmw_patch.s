@@ -58,6 +58,8 @@ vmw_patch_loop:
 	lda	NUMBERL
 	and	#3
 	sta	COMMAND
+	cmp	#3
+	beq	vmw_patch_done
 
 	;==========================
 
@@ -204,13 +206,13 @@ no_ywrap0:
 done_action:
 	; see if at end
 
-	lda	#<PATCH_END
-	cmp	PATCHL
-	bne	keep_looping
+;	lda	#<PATCH_END
+;	cmp	PATCHL
+;	bne	keep_looping
 
-	lda	#>PATCH_END
-	cmp	PATCHH
-	beq	vmw_patch_done
+;	lda	#>PATCH_END
+;	cmp	PATCHH
+;	beq	vmw_patch_done
 
 keep_looping:
 

@@ -1,5 +1,6 @@
-; Mix Tape startup
-
+;=======================================
+; guinea pig animation by Jeff Mumm
+;=======================================
 ;
 ; by deater (Vince Weaver) <vince@deater.net>
 
@@ -10,7 +11,7 @@
 
 DEBUG=0
 
-mix_tape_start:
+guinea_start:
 	;=====================
 	; initializations
 	;=====================
@@ -133,28 +134,34 @@ skip_all_checks:
 	; load from disk
 
 	sei
-	lda	#PART_ANIMATION	; Load bucket
+
+	lda	#PART_BACKGROUND	; Load initial background
 	sta	WHICH_LOAD
 	jsr	load_file
 
-	; Run Animation
-
-;	cli			; start music
-
 	jsr	$6000
 
-blah:
-	jmp	blah
+	;==============================
+	; Load Animation Data to $6000
+
+	lda	#PART_ANIMATION		; Load animation data
+	sta	WHICH_LOAD
+	jsr	load_file
+
+
+	cli			; start music
+
+	jmp	do_guinea
 
 
 start_message:	  ;01234567890123456789012345678901234567890
-	.byte 0,0,"LOADING MIX_TAPE 2026 V1.0",0
+	.byte 0,0,"LOADING GUNIEAPIGPAKOUR 2026 V1.0",0
 	.byte 0,1,"REQUIRES APPLE II, MOCKINGBOARD",0
 	.byte 0,3,"SYSTEM DETECTED: APPLE II"
 message_type_offset:
 	.byte "   ",0
-	.byte 0,10,"MUSIC: INTRO2 BY ALEX ROSTOV",0
-	.byte 0,12,"GRAPHICS BY @MONO1BIT",0
+	.byte 0,10,"MUSIC: ? BY ?",0
+	.byte 0,12,"GRAPHICS BY @GPIGPARKOUR",0
 	.byte 0,16,"FAST DISK LOAD BY QKUMBA",0
 	.byte 0,17,"ZX02 DECOMPRESSION BY DMSC",0
 	.byte 0,18,"EVERYTHING ELSE BY DEATER",0
@@ -164,3 +171,6 @@ message_type_offset:
 
 ;load_message:
 ;	.byte 16,22,	"LOADING",0
+
+
+.include "do_animation.s"

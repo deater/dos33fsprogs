@@ -13,6 +13,7 @@
 
 #define PATCH_METHOD_INLINE	0
 #define PATCH_METHOD_ELSEWHERE	1
+#define PATCH_DONE		3
 
 static int maxsize=0;
 static unsigned char *patch_data;
@@ -54,7 +55,7 @@ int main(int argc, char **argv) {
 	int patch_size;
 	int action,command,length,offset,copy_src;
 	int output_pointer=0;
-	int c;
+	int c,patch_done=0;
 	struct stat stat_data;
 
 	/* Parse command line arguments */
@@ -147,7 +148,7 @@ int main(int argc, char **argv) {
 	}
 	close(patch_fd);
 
-	while(patch_ptr<patch_size) {
+	while(!patch_done) {
 		printf("0x%x: ",patch_ptr);
 		action=number_decode(patch_data,&patch_ptr);
 		command=action&3;
@@ -191,8 +192,12 @@ int main(int argc, char **argv) {
 					length--;
 				}
 				break;
+			case 3: /* PATCH_DONE */
+				printf("Patch done!\n");
+				patch_done=1;
+				break;
 			case 2:
-			case 3:
+			default:
 				printf("Unknown command!\n");
 				break;
 		}
