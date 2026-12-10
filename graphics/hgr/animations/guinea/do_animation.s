@@ -18,7 +18,7 @@ do_guinea:
 	; init vars
 	;=================================
 
-	lda	#3
+	lda	#0
 	sta	FRAME_RATE
 
 	;=================================
@@ -65,11 +65,11 @@ animation_loop:
 
 	jsr	vmw_patch
 
-;	jsr	draw_sound_bars
+	jsr	draw_sound_bars
 
 	jsr	wait_some
 
-	jsr	wait_until_keypress
+;	jsr	wait_until_keypress
 
 	jsr	hgr_page_flip
 
