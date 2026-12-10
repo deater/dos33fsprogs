@@ -5,7 +5,8 @@
 // 1427 = using some ideas from dps to compact integers
 // 1391 = merge nearby patches together
 // 1482-28 = sorting seems to pessimize because offsets much larger
-// 1295 = find elsewhere
+// 1295 = find elsewhere (left)
+// 1255 = also find elsewhere (right)
 
 // TODO:
 //	search for pattern elsewhere in memory
@@ -146,7 +147,7 @@ static void optimize_sort_by_length(unsigned char *image1,unsigned char *image2)
 
 /* image1=current */
 /* image2=desired (patch value) */
-static int find_elsewhere(unsigned char *image1,unsigned char *image2,
+static int find_elsewhere_left(unsigned char *image1,unsigned char *image2,
 			int maxsize,int patch_start,int patchlen) {
 
 	int k;
@@ -160,7 +161,7 @@ static int find_elsewhere(unsigned char *image1,unsigned char *image2,
 
 		if (!memcmp(image1+k,image2+patch_start,patchlen)) {
 			int l;
-			printf("Match: src (%x)=",k);
+			printf("Match Left: src (%x)=",k);
 			for(l=0;l<patchlen;l++) printf("%02X ",*(image1+k+l));
 			printf("Match: dest (%x)=",patch_start);
 			for(l=0;l<patchlen;l++) printf("%02X ",*(image2+patch_start+l));
@@ -171,6 +172,41 @@ static int find_elsewhere(unsigned char *image1,unsigned char *image2,
 	}
 	return -1;
 }
+
+
+static int find_elsewhere_right(unsigned char *image1,unsigned char *image2,
+			int maxsize,int patch_start,int patchlen,int sublen) {
+
+	/* patchlen = length of overall patch */
+	/* sublen = how many right-most to check */
+
+	int k,kstart,offset;
+
+	offset=patchlen-sublen;
+
+	/* don't match if too small */
+	if (patchlen<4) return -1;
+
+	for(k=0;k<maxsize-patchlen;k++) {
+		/* don't match if ourselves */
+		if ((k>=patch_start+offset) && (k<patch_start+patchlen)) continue;
+
+		if (!memcmp(image1+k,image2+patch_start+offset,sublen)) {
+			int l;
+			printf("Match Right: src (0x%x)=",k);
+			for(l=0;l<sublen;l++) printf("%02X ",
+				*(image1+k+l));
+			printf("Match: dest (%x)=",patch_start);
+			for(l=offset;l<patchlen;l++) printf("%02X ",
+				*(image2+patch_start+l));
+			printf("\n");
+
+			return k;
+		}
+	}
+	return -1;
+}
+
 
 /*============================ */
 /* search for it elsewhere     */
@@ -198,8 +234,9 @@ static void optimize_find_elsewhere(unsigned char *image1,
 
 		for(k=length;k>3;k--) {
 //		k=length; {
-			result=find_elsewhere(image3,image2,maxsize,start,k);
-			if (result>0) {
+			/* try left first */
+			result=find_elsewhere_left(image3,image2,maxsize,start,k);
+			if (result>=0) {
 				printf("\tFound match of %d for 0x%x len %d at 0x%x!!!\n",
 						k,start,length,result);
 
@@ -229,6 +266,45 @@ static void optimize_find_elsewhere(unsigned char *image1,
 
 				break;
 			}
+
+			/* try right next */
+			result=find_elsewhere_right(image3,image2,
+				maxsize,start,length,k);
+			if (result>=0) {
+				printf("\tFound match of %d for 0x%x len %d at 0x%x!!!\n",
+						k,start,length,result);
+
+				/* insert room to hold split if needed */
+				if (k!=length) {
+					/* move everything up 1 */
+					memmove(&patch_vault[i+1],	/* dest */
+						&patch_vault[i],	/* src */
+						sizeof(struct patch_data_line)*
+							(num_patches-i));
+					/* setup split part */
+					patch_vault[i].type=PATCH_METHOD_INLINE;
+					patch_vault[i].length=length-k;
+					patch_vault[i].start_address=start;
+
+					patch_vault[i+1].type=PATCH_METHOD_ELSEWHERE;
+					patch_vault[i+1].copy_src=result;
+					patch_vault[i+1].length=k;
+					patch_vault[i+1].start_address=start+(length-k);
+
+					printf("Created new line: len=%d addr=%d\n",
+						patch_vault[i].length,
+						patch_vault[i].start_address);
+
+					num_patches++;
+				} else {
+					patch_vault[i].type=PATCH_METHOD_ELSEWHERE;
+					patch_vault[i].copy_src=result;
+					patch_vault[i].length=k;
+					patch_vault[i].start_address=start+(length-k);
+				}
+				break;
+			}
+
 		}
 		/* apply patch to current regardless */
 		for(k=0;k<length;k++) {
