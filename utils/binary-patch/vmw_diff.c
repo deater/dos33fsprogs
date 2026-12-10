@@ -52,11 +52,11 @@ static struct patch_data_line patch_vault[8192];
 
 void print_stats(int differences, int diff_bytes, int max_run) {
 
-        fprintf(stderr,"Total differences: %d, %d bytes, max_run %d\n",
-                        differences,diff_bytes,max_run);
+//	fprintf(stderr,"Total differences: %d, %d bytes, max_run %d\n",
+//		differences,diff_bytes,max_run);
 
-        printf("; Total differences: %d, %d bytes, max_run %d\n",
-                        differences,diff_bytes,max_run);
+	printf("; Total differences: %d, %d bytes, max_run %d\n",
+		differences,diff_bytes,max_run);
 
 }
 
@@ -145,6 +145,15 @@ static void optimize_sort_by_length(unsigned char *image1,unsigned char *image2)
 #endif
 
 
+static int max(int a, int b) {
+	return (a > b) ? a : b;
+}
+
+static int min(int a, int b) {
+	return (a < b) ? a : b;
+}
+
+
 /* image1=current */
 /* image2=desired (patch value) */
 static int find_elsewhere_left(unsigned char *image1,unsigned char *image2,
@@ -157,10 +166,17 @@ static int find_elsewhere_left(unsigned char *image1,unsigned char *image2,
 
 	for(k=0;k<maxsize-patchlen;k++) {
 		/* don't match if ourselves */
-		if ((k>=patch_start) && (k<patch_start+patchlen)) continue;
+		int maxl,minr;
+		maxl=max(k,patch_start);
+		minr=min(k+patchlen,patch_start+patchlen);
+
+		if (maxl<minr) continue;
+
+//		if ((k>=patch_start) && (k<patch_start+patchlen)) continue;
 
 		if (!memcmp(image1+k,image2+patch_start,patchlen)) {
 			int l;
+//			printf("Is %x>=%x and <%x ",k,patch_start,patch_start+patchlen);
 			printf("Match Left: src (%x)=",k);
 			for(l=0;l<patchlen;l++) printf("%02X ",*(image1+k+l));
 			printf("Match: dest (%x)=",patch_start);
@@ -180,7 +196,7 @@ static int find_elsewhere_right(unsigned char *image1,unsigned char *image2,
 	/* patchlen = length of overall patch */
 	/* sublen = how many right-most to check */
 
-	int k,kstart,offset;
+	int k,offset;
 
 	offset=patchlen-sublen;
 
@@ -189,7 +205,14 @@ static int find_elsewhere_right(unsigned char *image1,unsigned char *image2,
 
 	for(k=0;k<maxsize-patchlen;k++) {
 		/* don't match if ourselves */
-		if ((k>=patch_start+offset) && (k<patch_start+patchlen)) continue;
+		int maxl,minr;
+		maxl=max(k,patch_start+offset);
+		minr=min(k+patchlen,patch_start+offset+patchlen);
+
+		if (maxl<minr) continue;
+
+		/* don't match if ourselves */
+//		if ((k>=patch_start+offset) && (k<patch_start+patchlen)) continue;
 
 		if (!memcmp(image1+k,image2+patch_start+offset,sublen)) {
 			int l;
