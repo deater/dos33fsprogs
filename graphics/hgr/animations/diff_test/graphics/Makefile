@@ -8,15 +8,17 @@ PNG_TO_DHGR4 = ../../../../../utils/hgr-utils/png2dhgr4
 PNG2GR = ../../../../../utils/gr-utils/png2gr
 HGR_SPRITE = ../../../../../utils/hgr-utils/hgr_make_sprite
 LINKER_SCRIPTS = ../../../../../linker_scripts/
-PNG_TO_HGR_DIFF = ../../../../../utils/hgr-utils/png2hgr_diff -w1 
-FLIPS = ~/research/diff/Flips/flips -b -c 
+PNG_TO_HGR_DIFF = ../../../../../utils/hgr-utils/png2hgr_diff -w1
+FLIPS = ~/research/diff/Flips/flips -b -c
+VMW_DIFF = ../../../../../utils/binary-patch/vmw_diff
 
 all:	\
 	a2_gpp001.hgr.zx02 \
 	a2_gpp002.hgr.zx02 \
 	a2_gpp003.hgr.zx02 \
 	gpp01_gpp03_diff.inc \
-	gpp01_gpp03.bps
+	gpp01_gpp03.bps \
+	gpp01_gpp03.vmw
 
 #gpp03_gpp05_diff.inc \
 #	gpp05_gpp07_diff.inc gpp07_gpp09_diff.inc \
@@ -44,15 +46,9 @@ all:	\
 #	gpp22_gpp24.bps gpp24_gpp02.bps \
 #	bps_patch
 
-CC = gcc
-CFLAGS = -Wall -O2
-LFLAGS =
-
-bps_patch:	bps_patch.o
-	$(CC) -o bps_patch bps_patch.o $(LFLAGS)
-
-bps_patch.o:	bps_patch.c
-	$(CC) $(CFLAGS) -c bps_patch.c
+#CC = gcc
+#CFLAGS = -Wall -O2
+#LFLAGS =
 
 ####
 
@@ -159,6 +155,12 @@ a2_gpp002.hgr:  a2_gpp002.png
 
 a2_gpp003.hgr.zx02:	a2_gpp003.hgr
 	$(ZX02) a2_gpp003.hgr a2_gpp003.hgr.zx02
+
+
+####
+
+gpp01_gpp03.vmw:	a2_gpp001.hgr a2_gpp003.hgr
+	$(VMW_DIFF) a2_gpp001.hgr a2_gpp003.hgr gpp01_gpp03.vmw
 
 ####
 

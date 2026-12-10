@@ -1,4 +1,4 @@
-; testing with my v1 diff
+; testing with my vmw v2 diff
 
 .include "zp.inc"
 .include "../hardware.inc"
@@ -49,7 +49,7 @@ loop:
 
 	jsr	wait_until_keypress
 
-	bit	PAGE2
+;	bit	PAGE2
 
 	lda	#0
 	sta	DRAW_PAGE
@@ -64,7 +64,7 @@ animation_loop:
 	lda	patches_page1_l,X
 	tax
 
-	jsr	bps_patch
+	jsr	vmw_patch
 
 	jsr	wait_until_keypress
 
@@ -80,7 +80,7 @@ wait_some:
 	jmp	wait_50ms
 
 
-.include "bps_patch.s"
+.include "vmw_patch.s"
 
 
 graphics_frame1:
@@ -92,9 +92,9 @@ graphics_frame1:
 
 patch_start:
 frame01_frame03_diff:
-	.incbin "graphics/gpp01_gpp03.bps"
+	.incbin "graphics/gpp01_gpp03.vmw"
 patch_end:
-PATCH_END = patch_end-12
+PATCH_END = patch_end
 
 patches_page1_l:
 	.byte	<frame01_frame03_diff

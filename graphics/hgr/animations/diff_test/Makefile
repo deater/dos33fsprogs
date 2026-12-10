@@ -12,7 +12,7 @@ all:	diff_test.dsk
 
 diff_test.dsk:	QBOOT QLOAD \
 	qload.inc \
-	ANIMATION ANIMATION_ZX02 ANIMATION_V1
+	ANIMATION ANIMATION_ZX02 ANIMATION_V1 ANIMATION_BPS
 	cp $(EMPTY_DISK) diff_test.dsk
 	$(DOS33_RAW) diff_test.dsk 0 0 QBOOT		0 1
 	$(DOS33_RAW) diff_test.dsk 0 2 QBOOT		1 1
@@ -21,17 +21,28 @@ diff_test.dsk:	QBOOT QLOAD \
 	$(DOS33_RAW) diff_test.dsk 5 0 ANIMATION 0 0
 	$(DOS33_RAW) diff_test.dsk 28 0 ANIMATION_V1 0 0
 	$(DOS33_RAW) diff_test.dsk 30 0 ANIMATION_ZX02	0 0
+	$(DOS33_RAW) diff_test.dsk 32 0 ANIMATION_BPS	0 0
 
 ####
 
 ANIMATION:	animation.o
 	ld65 -o ANIMATION animation.o -C $(LINKER_SCRIPTS)/apple2_6000.inc
 
-animation.o:	animation.s bps_patch.s \
+animation.o:	animation.s vmw_patch.s \
 	zp.inc ../hardware.inc qload.inc common_defines.inc \
-	../sound_bars.s ../change_palette.s ../patch_graphics_v1.s \
 	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp002.hgr.zx02
 	ca65 -o animation.o animation.s -l animation.lst
+
+####
+
+ANIMATION_BPS:	animation_bps.o
+	ld65 -o ANIMATION_BPS animation_bps.o -C $(LINKER_SCRIPTS)/apple2_6000.inc
+
+animation_bps.o:	animation_bps.s bps_patch.s \
+	zp.inc ../hardware.inc qload.inc common_defines.inc \
+	graphics/a2_gpp001.hgr.zx02 graphics/a2_gpp002.hgr.zx02
+	ca65 -o animation_bps.o animation_bps.s -l animation_bps.lst
+
 
 
 ####
