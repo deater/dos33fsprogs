@@ -32,7 +32,19 @@ all:	GP_DATA \
 GP_DATA:  gp_data.o
 	ld65 -o GP_DATA gp_data.o -C $(LINKER_SCRIPTS)/apple2_800.inc
 
-gp_data.o: gp_data.s
+gp_data.o: gp_data.s \
+	gpp0102_gpp0302.patch gpp0302_gpp0304.patch \
+	gpp0304_gpp0504.patch gpp0504_gpp0506.patch \
+	gpp0506_gpp0706.patch gpp0706_gpp0708.patch \
+	gpp0708_gpp0908.patch gpp0908_gpp0910.patch \
+	gpp0910_gpp1110.patch gpp1110_gpp1112.patch \
+	gpp1112_gpp1312.patch gpp1312_gpp1314.patch \
+	gpp1314_gpp1514.patch gpp1514_gpp1516.patch \
+	gpp1516_gpp1716.patch gpp1716_gpp1718.patch \
+	gpp1718_gpp1918.patch gpp1918_gpp1920.patch \
+	gpp1920_gpp2120.patch gpp2120_gpp2122.patch \
+	gpp2122_gpp2322.patch gpp2322_gpp2324.patch \
+	gpp2324_gpp0124.patch gpp0124_gpp0102.patch
 	ca65 -o gp_data.o gp_data.s -l gp_data.lst
 
 

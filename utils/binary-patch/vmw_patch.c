@@ -185,7 +185,7 @@ int main(int argc, char **argv) {
 					printf("\toutput[0x%x]=mem[0x%x] (%x)\n",
 						output_pointer,
 						copy_src,input[copy_src]);
-					output[output_pointer]=input[copy_src];
+					output[output_pointer]=output[copy_src];
 					output_pointer++;
 					copy_src++;
 					length--;
